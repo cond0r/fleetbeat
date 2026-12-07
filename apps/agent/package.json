@@ -1,0 +1,10 @@
+{
+  "name": "@fleetbeat/agent",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fleetbeat/central": "workspace:*",
+    "@fleetbeat/telemetry": "workspace:*",
+    "@trpc/client": "^11.4.0"
+  }
+}
