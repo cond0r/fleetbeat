@@ -26,6 +26,8 @@ jobs:
         run: bun run check
       - name: Dead code & unused exports
         run: bunx knip
+      - name: Compile standalone agent binary
+        run: bun run agent:binary
 
   test:
     name: Test suite (with Postgres)

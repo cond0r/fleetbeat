@@ -13,6 +13,15 @@
         "test/*.test.ts"
       ]
     },
+    "apps/agent": {
+      "entry": [
+        "src/index.ts",
+        "test/*.test.ts"
+      ],
+      "ignoreUnresolved": [
+        "scripts/fleet.ts"
+      ]
+    },
     "packages/telemetry": {
       "entry": [
         "test/*.test.ts"
