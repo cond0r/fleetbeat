@@ -7,6 +7,12 @@
     ".": {
       "entry": []
     },
+    "apps/central": {
+      "entry": [
+        "src/server.ts",
+        "test/*.test.ts"
+      ]
+    },
     "packages/telemetry": {
       "entry": [
         "test/*.test.ts"

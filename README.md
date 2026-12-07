@@ -7,10 +7,10 @@ Know when your on-prem servers break before your customers do, and let most of t
 Works today:
 
 - Telemetry package: logger with a field allowlist, request context, spans, metrics, error reporter.
+- Central API: Postgres schema, hashed site tokens, heartbeats stored once, commands run at most once.
 
 Next:
 
-- Central API: Postgres schema, hashed site tokens, heartbeats stored once, commands run at most once.
 - Agent: heartbeat every 15 s into a SQLite outbox, command poll every 5 s, Docker only through a proxy.
 - Dashboard: live fleet table, site detail, uptime grid with p50/p95/p99, audit and commands.
 - Sample app with /health and opt-in faults, plus a simulator sidecar for link cuts.
