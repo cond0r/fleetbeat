@@ -1,0 +1,26 @@
+{
+  "name": "fleetbeat",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "scripts": {
+    "check": "vp check",
+    "test": "vp test",
+    "build": "vp run -r build",
+    "agent:binary": "bun build --compile --minify apps/agent/src/index.ts --outfile dist/site-agent"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "knip": "^6.51.1",
+    "typescript": "^5.9.0",
+    "vite-plus": "1.8.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
+  }
+}

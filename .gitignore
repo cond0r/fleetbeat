@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+*.log
+deploy/.env
+deploy/site-*.env
+*.sqlite*
+deploy/fleet.env
+backlog.config.yml
