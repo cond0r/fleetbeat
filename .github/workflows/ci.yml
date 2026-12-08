@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check:
-    name: Lint, typecheck & knip
+    name: Lint, typecheck, knip & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,8 @@ jobs:
         run: bun run check
       - name: Dead code & unused exports
         run: bunx knip
+      - name: Build web & viewer
+        run: bun run build
       - name: Compile standalone agent binary
         run: bun run agent:binary
 

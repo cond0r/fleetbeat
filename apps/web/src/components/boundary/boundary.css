@@ -1,0 +1,15 @@
+:root { --box-card: 58px; --box-table: 424.5px; --box-tab: 320px; --box-uptime: 168px; --box-runs: 152px; }
+@media (max-width: 480px) { :root { --box-card: 89px; } }
+.skeleton { min-height: 96px; border-radius: 12px; background: var(--card); opacity: 0; animation: skeleton-in 200ms ease-out 150ms forwards; }
+.box-card, .central-errors { min-height: var(--box-card); }
+.box-table, .tablewrap { min-height: var(--box-table); }
+.box-tab { min-height: var(--box-tab); }
+.box-uptime { min-height: var(--box-uptime); }
+.box-runs { min-height: var(--box-runs); }
+.skeleton.box-inline { display: inline-block; min-height: 1.2em; width: 14ch; border-radius: 6px; }
+.boundary:focus { outline: none; }
+.boundary:focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
+.detailbody [data-slot="tabs-panel"]:not([hidden]) { min-height: calc(var(--box-tab) + 12px); }
+.boundary-error { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.boundary-error p { margin: 0; }
+@keyframes skeleton-in { to { opacity: 1; } }
