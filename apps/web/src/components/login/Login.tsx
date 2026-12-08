@@ -11,7 +11,7 @@ export function Login() {
   const [token, setToken] = useState("");
   return (
     <main className="login">
-      <h1>Appserver watch</h1>
+      <h1>Fleetbeat</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();

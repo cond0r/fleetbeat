@@ -54,7 +54,7 @@ test("the site table and the central card each wait behind their own skeleton", 
 test("a poll error after data keeps the rows, shows the sites banner and an error with Retry in the Containers box", async () => {
   reply = () => json(failure, 500);
   await act(() => queryClient.refetchQueries({ queryKey: trpc.sites.queryKey() }));
-  await until(() => text("main > .err") === "Could not load sites: db down");
+  await until(() => text("main .page > .err") === "Could not load sites: db down");
   assert.equal(rows(), 2);
   await act(async () => {
     store.set(selectSiteAtom, "a");

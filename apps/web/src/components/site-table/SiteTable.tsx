@@ -13,6 +13,7 @@ import {
   type StatusFilter,
 } from "../../atoms/filters.ts";
 import { SiteDetail } from "../site-detail/SiteDetail.tsx";
+import { FleetHeadline } from "../dashboard/Headline.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 
 const ANY = "any";
@@ -82,9 +83,12 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
     <section className="panel">
       <div className="panelhead">
         <div>
-          <h2>Sites</h2>
+          <h2>
+            <FleetHeadline />
+          </h2>
           <p className="muted">
-            Showing {shown} of {total} · open a site for its warnings, containers, commands, logs and uptime
+            {shown === total ? `${total} sites` : `Showing ${shown} of ${total}`} · open one for warnings, logs,
+            commands and uptime
           </p>
         </div>
         <Filters />

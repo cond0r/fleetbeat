@@ -1,0 +1,48 @@
+:root {
+  --ui-background: light-dark(#ffffff, #17181b);
+  --ui-foreground: light-dark(#16171a, #ecebe8);
+  --ui-muted: light-dark(#efede7, #1f2024);
+  --ui-muted-foreground: light-dark(#5f626a, #a0a2a9);
+  --ui-border: light-dark(#e3e1db, #2a2c31);
+  --ui-input: light-dark(#c9c6be, #3a3c42);
+  --ui-ring: light-dark(#16171a, #ecebe8);
+  --ui-font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --page: light-dark(#f7f6f3, #111214);
+  --accent: var(--ink);
+  --green: light-dark(#1e7f4f, #3fb37a);
+  --yellow: light-dark(#a35f08, #e0a43a);
+  --red: light-dark(#c2321f, #f06a55);
+}
+body { font: 14px/1.5 var(--ui-font-sans); }
+.mono, pre, .loglines, .trace-chip, .problems .msg, .central-errors .msg { font-family: var(--mono); }
+.wrap { max-width: none; padding: 0 0 24px; gap: 18px; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: 24px; }
+
+.topbar { position: sticky; top: 0; z-index: 2; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 24px; min-height: 56px; }
+.topbar h1 { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.topbar .crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--mut); }
+.topbar .crumbs .sep { color: var(--line); }
+.topbar .crumbs .here { color: var(--ink); font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.panel { background: none; border: 0; padding: 4px 0 0; }
+.panelhead { margin-bottom: 16px; }
+.panelhead h2 { font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+.tablewrap { background: var(--bg); border-radius: 8px; min-height: 0; }
+.sitetable > thead th { background: var(--bg); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.sitetable > tbody > tr.on > td { background: var(--card); }
+.sitetable > tbody > tr.on > td:first-child { box-shadow: none; }
+.sitetable > tbody > tr.detail > td { box-shadow: inset 0 1px 0 var(--line); }
+.sitetable .sitecell .name { font-weight: 500; }
+.sitetable .sitecell-sub, .sitetable .num, .gauge [data-slot="meter-value"] { font-family: var(--mono); font-size: 13px; }
+.gauge [data-slot="meter-track"] { height: 6px; }
+
+.central-errors { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; color: var(--mut); min-height: 0; }
+.central-errors summary b { color: var(--ink); font-weight: 500; }
+.central-errors.bad { border-color: var(--red); }
+.central-errors.bad summary b { color: var(--red); }
+@media (max-width: 600px) {
+  .page { padding-inline: 12px; }
+  .topbar { padding: 8px 12px; }
+  .panelhead h2 { font-size: 26px; }
+}
