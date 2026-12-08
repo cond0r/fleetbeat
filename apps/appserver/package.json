@@ -1,0 +1,6 @@
+{
+  "name": "@fleetbeat/appserver",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@fleetbeat/telemetry": "workspace:*" }
+}
