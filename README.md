@@ -11,10 +11,10 @@ Works today:
 - Agent: heartbeat every 15 s into a SQLite outbox, command poll every 5 s, Docker only through a proxy.
 - Dashboard: live fleet table, site detail, uptime grid with p50/p95/p99, audit and commands.
 - Sample app with /health and opt-in faults, plus a simulator sidecar for link cuts.
+- Shared map viewer: live cursors, follow mode and shared regions over Yjs and Hocuspocus.
 
 Next:
 
-- Shared map viewer: live cursors, follow mode and shared regions over Yjs and Hocuspocus.
 - Docker Compose deploy: socket proxies, autoheal, restart policies.
 - Observability: site collector, Loki, Tempo, Prometheus, Grafana, GlitchTip.
 - `make scenario`: every fault on a throwaway site, pass/fail with measured times.
