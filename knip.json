@@ -5,7 +5,10 @@
   ],
   "workspaces": {
     ".": {
-      "entry": []
+      "entry": [
+        "apps/simulator/src/index.ts",
+        "apps/simulator/test/*.test.ts"
+      ]
     },
     "apps/web": {
       "entry": [
@@ -25,6 +28,13 @@
       ],
       "ignoreUnresolved": [
         "scripts/fleet.ts"
+      ]
+    },
+    "apps/appserver": {
+      "entry": [
+        "src/index.ts",
+        "src/device.ts",
+        "test/*.test.ts"
       ]
     },
     "packages/telemetry": {
