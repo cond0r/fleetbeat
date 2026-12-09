@@ -14,9 +14,6 @@ Works today:
 - Shared map viewer: live cursors, follow mode and shared regions over Yjs and Hocuspocus.
 - Docker Compose deploy: socket proxies, autoheal, restart policies.
 - Observability: site collector, Loki, Tempo, Prometheus, Grafana, GlitchTip.
-
-Next:
-
 - `make scenario`: every fault on a throwaway site, pass/fail with measured times.
 
 ## Development
