@@ -1,0 +1,9 @@
+services:
+  agent:
+    networks: [default, central]
+  site-collector:
+    networks: [default, central]
+networks:
+  central:
+    name: fb-central_default
+    external: true

@@ -1,0 +1,305 @@
+x-app: &app
+  init: true
+  restart: unless-stopped
+
+services:
+  db:
+    profiles: [central]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+      POSTGRES_DB: watch
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+  central:
+    <<: *app
+    profiles: [central]
+    build: { context: .., target: central }
+    image: fleetbeat/central:local
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD:-}@db:5432/watch
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      SITES: ${SITES:-}
+      RELEASE: ${RELEASE:-0.1.0}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTLP_INGEST_URL: ${OTLP_INGEST_URL:-}
+      INGEST_RELAY_TOKEN: ${INGEST_RELAY_TOKEN:-}
+      GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KUMA_URL: ${KUMA_URL:-}
+      KUMA_USER: ${KUMA_USER:-}
+      KUMA_PASSWORD: ${KUMA_PASSWORD:-}
+      LINK_VIEWER: ${LINK_VIEWER:-}
+      LINK_KUMA: ${LINK_KUMA:-}
+      LINK_GRAFANA: ${LINK_GRAFANA:-}
+      LINK_GLITCHTIP: ${LINK_GLITCHTIP:-}
+      SIMULATE: ${SIMULATE:-}
+    ports: ["127.0.0.1:${CENTRAL_PORT:-8700}:8700"]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8700/healthz"]
+      interval: 10s
+
+  appserver:
+    <<: *app
+    profiles: [site]
+    build: { context: .., target: appserver }
+    image: fleetbeat/appserver:local
+    container_name: fb-${SITE_ID:-}-appserver
+    environment:
+      SITE_ID: ${SITE_ID:-}
+      RELEASE: ${RELEASE:-1.4.2}
+      DEVICE: device:4000
+      SIMULATE: ${SIMULATE:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://fb-${SITE_ID:-}-collector:4318
+    volumes: [data:/data]
+    labels: ["autoheal-${SITE_ID:-}=true"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+  device:
+    <<: *app
+    profiles: [site]
+    build: { context: .., target: appserver }
+    image: fleetbeat/appserver:local
+    command: ["bun", "device.js"]
+  agent:
+    <<: *app
+    profiles: [site]
+    build: { context: .., target: agent }
+    image: fleetbeat/agent:local
+    environment:
+      SITE_ID: ${SITE_ID:-}
+      SITE_TOKEN: ${SITE_TOKEN:-}
+      CENTRAL_URL: ${CENTRAL_URL:-}
+      RELEASE: ${RELEASE:-1.4.2}
+      HEALTH_URL: http://appserver:3000/health
+      TARGETS: appserver=fb-${SITE_ID:-}-appserver
+      DOCKER_API: http://socket-proxy:2375
+      KUMA_PUSH_URL: ${KUMA_PUSH_URL:-}
+      SIMULATE: ${SIMULATE:-}
+      OUTBOX_FILE: /data/outbox.sqlite
+      OUTBOX_MAX_BYTES: ${OUTBOX_MAX_BYTES:-209715200}
+      CENTRAL_TIMEOUT_MS: ${CENTRAL_TIMEOUT_MS:-15000}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://fb-${SITE_ID:-}-collector:4318
+    volumes: [outbox:/data]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [default, dockerapi]
+  site-collector:
+    profiles: [site]
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    # a unique name: on the demo host every site's collector shares fb-central_default
+    container_name: fb-${SITE_ID:-}-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    # root only to read Docker's container log files
+    user: "0"
+    environment:
+      SITE_ID: ${SITE_ID:-}
+      SITE_TOKEN: ${SITE_TOKEN:-}
+      CENTRAL_URL: ${CENTRAL_URL:-}
+    configs: [{ source: site-collector, target: /etc/otelcol/config.yaml }]
+    volumes: ["/var/lib/docker/containers:/var/lib/docker/containers:ro", "collector-queue:/var/lib/otelcol/queue"]
+    restart: unless-stopped
+  socket-proxy: &socket-proxy
+    profiles: [site]
+    networks: [dockerapi]
+    image: tecnativa/docker-socket-proxy@sha256:be1ac64f33bd82043beb504822a17ba6b71668ea1ad7cf51a9a01d27bb7ab047
+    configs: [{ source: socket-proxy, target: /usr/local/etc/haproxy/haproxy.cfg.template }]
+    labels: { fb.rules-hash: "d4c54dae4a77" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    restart: unless-stopped
+  autoheal-proxy:
+    <<: *socket-proxy
+    configs: [{ source: autoheal-proxy, target: /usr/local/etc/haproxy/haproxy.cfg.template }]
+    labels: { fb.rules-hash: "4378816065a1" }
+    networks: [autoheal]
+  autoheal:
+    profiles: [site]
+    image: willfarrell/autoheal@sha256:a3a8d26e8605146ce9c8a16dbd82efe2a6353c0dfa7d43549424c310ad2f9a56
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal-${SITE_ID:-}
+      AUTOHEAL_INTERVAL: 5
+      DOCKER_SOCK: tcp://autoheal-proxy:2375
+    networks: [autoheal]
+    depends_on: [autoheal-proxy]
+    restart: unless-stopped
+  simulator:
+    <<: *app
+    profiles: [simulate]
+    build: { context: .., target: simulator }
+    image: fleetbeat/simulator:local
+    network_mode: service:agent
+    cap_add: [NET_ADMIN]
+    environment:
+      SITE_ID: ${SITE_ID:-}
+      SIMULATE: ${SIMULATE:-}
+    volumes: [simulator:/run/simulator]
+    labels: ["autoheal-${SITE_ID:-}=true"]
+    # restart: true covers only compose; after the agent's own restart the sidecar keeps a netns with just lo
+    healthcheck:
+      test: ["CMD-SHELL", "ls /sys/class/net | grep -qvx lo"]
+      interval: 5s
+      retries: 3
+    depends_on:
+      agent: { condition: service_started, restart: true }
+      simulator-proxy: { condition: service_healthy }
+  simulator-proxy:
+    profiles: [simulate]
+    image: tecnativa/docker-socket-proxy@sha256:be1ac64f33bd82043beb504822a17ba6b71668ea1ad7cf51a9a01d27bb7ab047
+    network_mode: none
+    configs: [{ source: simulator-proxy, target: /usr/local/etc/haproxy/haproxy.cfg.template }]
+    labels: { fb.rules-hash: "5cc38fb6cfe5" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro", "simulator:/run/simulator"]
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/simulator/docker.sock"]
+      interval: 2s
+    restart: unless-stopped
+
+  viewer:
+    <<: *app
+    profiles: [viewer]
+    build: { context: .., target: viewer }
+    image: fleetbeat/viewer:local
+    environment:
+      VIEWER_TOKEN: ${VIEWER_TOKEN:-}
+      VIEWER_VIEW_TOKEN: ${VIEWER_VIEW_TOKEN:-}
+      RELEASE: ${RELEASE:-0.1.0}
+    volumes: [viewer:/data]
+    ports: ["127.0.0.1:${VIEWER_PORT:-8710}:8710"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8710/healthz"]
+      interval: 10s
+
+  kuma:
+    profiles: [monitoring]
+    image: louislam/uptime-kuma:2.5.11
+    volumes: [kuma:/app/data]
+    ports: ["127.0.0.1:${KUMA_PORT:-8720}:3001"]
+    restart: unless-stopped
+
+configs:
+  socket-proxy:
+    content: |
+      defaults
+        mode http
+        timeout connect 10s
+        timeout client 10m
+        timeout server 10m
+      backend dockerbackend
+        server dockersocket /var/run/docker.sock
+      frontend dockerfrontend
+        bind [::]:2375 v4v6
+        http-request allow if METH_GET { path,url_dec -m str /containers/json } { query -m str all=1&filters=%7B%22label%22%3A%5B%22com.docker.compose.project%3Dfb-site-${SITE_ID:-}%22%5D%7D }
+        http-request allow if METH_GET { path,url_dec -m str /containers/fb-${SITE_ID:-}-appserver/json /containers/fb-${SITE_ID:-}-collector/json /containers/fb-site-${SITE_ID:-}-agent-1/json /containers/fb-site-${SITE_ID:-}-device-1/json /containers/fb-site-${SITE_ID:-}-socket-proxy-1/json /containers/fb-site-${SITE_ID:-}-autoheal-proxy-1/json /containers/fb-site-${SITE_ID:-}-autoheal-1/json /containers/fb-site-${SITE_ID:-}-simulator-1/json /containers/fb-site-${SITE_ID:-}-simulator-proxy-1/json }
+        http-request allow if METH_POST { path,url_dec -m str /containers/fb-${SITE_ID:-}-appserver/restart }
+        http-request deny
+        default_backend dockerbackend
+  autoheal-proxy:
+    content: |
+      defaults
+        mode http
+        timeout connect 10s
+        timeout client 10m
+        timeout server 10m
+      backend dockerbackend
+        server dockersocket /var/run/docker.sock
+      frontend dockerfrontend
+        bind [::]:2375 v4v6
+        http-request allow if METH_GET { path,url_dec -m reg ^/containers/json$$ }
+        http-request allow if METH_POST { path,url_dec -m reg ^/containers/[0-9a-f]{64}/restart$$ }
+        http-request deny
+        default_backend dockerbackend
+  simulator-proxy:
+    content: |
+      defaults
+        mode http
+        timeout connect 10s
+        timeout client 1m
+        timeout server 1m
+        timeout http-request 10s
+      backend dockerbackend
+        server dockersocket /var/run/docker.sock
+      frontend dockerfrontend
+        bind /run/simulator/docker.sock mode 600
+        option http-buffer-request
+        http-request allow if METH_POST { path,url_dec -m str /containers/fb-site-${SITE_ID:-}-device-1/stop /containers/fb-site-${SITE_ID:-}-device-1/start }
+        http-request allow if METH_POST { path,url_dec -m str /networks/fb-central_default/disconnect /networks/fb-central_default/connect } { req.body -m str '{"Container":"fb-site-${SITE_ID:-}-agent-1"}' '{"Container":"fb-${SITE_ID:-}-collector"}' }
+        http-request deny
+        default_backend dockerbackend
+  site-collector:
+    content: |
+      extensions:
+        file_storage: { directory: /var/lib/otelcol/queue, create_directory: true }
+      receivers:
+        otlp:
+          protocols:
+            http: { endpoint: 0.0.0.0:4318 }
+        file_log:
+          include: [/var/lib/docker/containers/*/*-json.log]
+          start_at: end
+          include_file_path: true
+          storage: file_storage
+          operators:
+            - type: container
+              format: docker
+              add_metadata_from_filepath: false
+            - type: json_parser
+              if: 'body matches "^\\{"'
+              on_error: send_quiet
+            - type: move
+              if: 'attributes.service != nil'
+              from: attributes.service
+              to: resource["service.name"]
+      processors:
+        filter/site:
+          error_mode: ignore
+          logs:
+            log_record:
+              - 'resource.attributes["service.name"] != "agent" and resource.attributes["service.name"] != "appserver"'
+              - 'attributes["site"] != "$${env:SITE_ID}"'
+        # redaction covers attributes only, so the raw line must not stay in the body
+        transform/event:
+          error_mode: ignore
+          log_statements:
+            - statements: ['set(log.body, log.attributes["event"])']
+        redaction:
+          allow_all_keys: false
+          allowed_keys: [service, service.name, service.version, procedure, site, release, traceId, commandId, kind, target, status, ok, durationMs, code, count, pct, oldestS, latencyMs, minutes, actor, error, port, runId, scenario, event, level, time, log.iostream, log.file.path, exception.type, exception.message, exception.stacktrace]
+          blocked_values: ['[\w.+-]+@[\w-]+\.[\w.-]+', '\b\d{8,}\b', '\b\d{4}\s?\d{6}\b']
+          summary: info
+      connectors:
+        span_metrics: {}
+      exporters:
+        # batches are sized in protobuf bytes; 1 MiB stays under central's 10 MB cap even as JSON
+        otlp_http: &central
+          endpoint: "$${env:CENTRAL_URL}/otlp"
+          headers: { authorization: "Bearer $${env:SITE_TOKEN}", x-site: "$${env:SITE_ID}" }
+          retry_on_failure: { enabled: true, max_elapsed_time: 0 }
+          sending_queue: { storage: file_storage, sizer: bytes, queue_size: 104857600, batch: { sizer: bytes, max_size: 1048576 } }
+        otlp_http/traces: { <<: *central, encoding: json }
+      service:
+        extensions: [file_storage]
+        pipelines:
+          traces: { receivers: [otlp], processors: [redaction], exporters: [otlp_http/traces, span_metrics] }
+          metrics: { receivers: [span_metrics], exporters: [otlp_http] }
+          logs: { receivers: [file_log], processors: [filter/site, transform/event, redaction], exporters: [otlp_http] }
+
+networks:
+  autoheal: { internal: true }
+  dockerapi: { internal: true }
+
+volumes:
+  outbox:
+  db:
+  data:
+  viewer:
+  kuma:
+  collector-queue:
+  simulator:
