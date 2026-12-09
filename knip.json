@@ -6,6 +6,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        "scripts/*.ts",
         "apps/simulator/src/index.ts",
         "apps/simulator/test/*.test.ts"
       ]

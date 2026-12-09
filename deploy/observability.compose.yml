@@ -1,0 +1,223 @@
+services:
+  central:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+      GLITCHTIP_DSN: ${GLITCHTIP_DSN:-}
+      GLITCHTIP_URL: http://glitchtip:8000
+      GLITCHTIP_API_TOKEN: ${GLITCHTIP_API_TOKEN:-}
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+      TEMPO_URL: http://tempo:3200
+      OTLP_INGEST_URL: http://collector:4319
+      INGEST_RELAY_TOKEN: ${INGEST_RELAY_TOKEN:-}
+
+  collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    # root only to read Docker's container log files
+    user: "0"
+    environment:
+      INGEST_RELAY_TOKEN: ${INGEST_RELAY_TOKEN:-}
+    configs: [{ source: collector, target: /etc/otelcol/config.yaml }]
+    volumes: ["/var/lib/docker/containers:/var/lib/docker/containers:ro", "collector-queue:/var/lib/otelcol/queue"]
+    restart: unless-stopped
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.16.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d", "--web.enable-otlp-receiver"]
+    configs: [{ source: prometheus, target: /etc/prometheus/prometheus.yml }]
+    volumes: [prometheus:/prometheus]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  loki:
+    profiles: [observability]
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/config.yaml"]
+    configs: [{ source: loki, target: /etc/loki/config.yaml }]
+    volumes: [loki:/loki]
+    restart: unless-stopped
+
+  tempo:
+    profiles: [observability]
+    image: grafana/tempo:2.10.10
+    command: ["-config.file=/etc/tempo.yaml"]
+    user: "0"
+    configs: [{ source: tempo, target: /etc/tempo.yaml }]
+    volumes: [tempo:/var/tempo]
+    restart: unless-stopped
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:13.2.7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    configs: [{ source: datasources, target: /etc/grafana/provisioning/datasources/site.yaml }]
+    volumes: [grafana:/var/lib/grafana]
+    ports: ["127.0.0.1:${GRAFANA_PORT:-8730}:3000"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  glitchtip-db:
+    profiles: [observability]
+    image: postgres:18.7
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    environment: { POSTGRES_PASSWORD: "${GLITCHTIP_DB_PASSWORD:?set GLITCHTIP_DB_PASSWORD}" }
+    volumes: [glitchtip-db:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  glitchtip:
+    profiles: [observability]
+    image: glitchtip/glitchtip:7.0.0
+    environment:
+      DATABASE_URL: postgres://postgres:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/postgres
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?set GLITCHTIP_SECRET_KEY}
+      VALKEY_URL: ""
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://127.0.0.1:8731}
+      ENABLE_USER_REGISTRATION: "false"
+      ENABLE_OPEN_USER_REGISTRATION: "false"
+    depends_on: { glitchtip-db: { condition: service_healthy } }
+    ports: ["127.0.0.1:${GLITCHTIP_PORT:-8731}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 5s
+      start_period: 5m
+      retries: 10
+    restart: unless-stopped
+
+configs:
+  collector:
+    content: |
+      extensions:
+        file_storage: { directory: /var/lib/otelcol/queue, create_directory: true }
+        bearertokenauth/relay: { token: "$${env:INGEST_RELAY_TOKEN}" }
+      receivers:
+        otlp:
+          protocols:
+            http: { endpoint: 0.0.0.0:4318 }
+        otlp/relay:
+          protocols:
+            http: { endpoint: 0.0.0.0:4319, include_metadata: true, auth: { authenticator: bearertokenauth/relay } }
+        file_log:
+          include: [/var/lib/docker/containers/*/*-json.log]
+          start_at: end
+          operators:
+            - type: container
+              format: docker
+              add_metadata_from_filepath: false
+            - type: json_parser
+              if: 'body matches "^\\{"'
+              on_error: send_quiet
+            - type: move
+              if: 'attributes.service != nil'
+              from: attributes.service
+              to: resource["service.name"]
+      processors:
+        filter/ours:
+          error_mode: ignore
+          logs:
+            log_record: ['resource.attributes["service.name"] == nil', 'resource.attributes["service.name"] == "agent"', 'resource.attributes["service.name"] == "appserver"']
+        transform/nosite:
+          error_mode: ignore
+          trace_statements:
+            - statements: ['delete_key(resource.attributes, "site")']
+            - statements: ['delete_key(scope.attributes, "site")']
+            - statements: ['delete_key(span.attributes, "site")']
+            - statements: ['delete_key(spanevent.attributes, "site")']
+          log_statements:
+            - statements: ['delete_key(resource.attributes, "site")']
+            - statements: ['delete_key(scope.attributes, "site")']
+            - statements: ['delete_key(log.attributes, "site")']
+          metric_statements:
+            - statements: ['delete_key(resource.attributes, "site")']
+            - statements: ['delete_key(scope.attributes, "site")']
+            - statements: ['delete_key(datapoint.attributes, "site")']
+        # only otlp/relay has include_metadata, so x-site-id sent to 4318 is never read
+        resource/site:
+          attributes: [{ key: site, from_context: metadata.x-site-id, action: upsert }]
+        redaction:
+          allow_all_keys: false
+          allowed_keys: [service, service.name, service.version, procedure, site, release, traceId, commandId, kind, target, status, ok, durationMs, code, count, pct, oldestS, latencyMs, minutes, actor, error, port, runId, scenario, event, level, time, log.iostream, log.file.path, exception.type, exception.message, exception.stacktrace]
+          blocked_values: &blocked ['[\w.+-]+@[\w-]+\.[\w.-]+', '\b\d{8,}\b', '\b\d{4}\s?\d{6}\b']
+          summary: info
+        redaction/metrics: { allow_all_keys: true, blocked_values: *blocked, summary: silent }
+        batch: {}
+      exporters:
+        otlp_http/loki: { endpoint: http://loki:3100/otlp, sending_queue: { storage: file_storage } }
+        otlp_grpc/tempo: { endpoint: tempo:4317, tls: { insecure: true }, sending_queue: { storage: file_storage } }
+        otlp_http/prometheus: { endpoint: http://prometheus:9090/api/v1/otlp, sending_queue: { storage: file_storage } }
+      service:
+        extensions: [file_storage, bearertokenauth/relay]
+        pipelines:
+          logs/docker: { receivers: [file_log], processors: [filter/ours, redaction, batch], exporters: [otlp_http/loki] }
+          logs: { receivers: [otlp, otlp/relay], processors: [transform/nosite, resource/site, redaction, batch], exporters: [otlp_http/loki] }
+          traces: { receivers: [otlp, otlp/relay], processors: [transform/nosite, resource/site, redaction, batch], exporters: [otlp_grpc/tempo] }
+          metrics: { receivers: [otlp, otlp/relay], processors: [transform/nosite, resource/site, redaction/metrics, batch], exporters: [otlp_http/prometheus] }
+  prometheus:
+    content: |
+      global: { scrape_interval: 15s }
+      scrape_configs:
+        - job_name: central
+          static_configs: [{ targets: ["central:8700"] }]
+          authorization: { credentials: "${METRICS_TOKEN:?set METRICS_TOKEN}" }
+      otlp: { promote_resource_attributes: [site] }
+      storage: { tsdb: { out_of_order_time_window: 1d } }
+  loki:
+    content: |
+      auth_enabled: false
+      server: { http_listen_port: 3100 }
+      common:
+        instance_addr: 127.0.0.1
+        path_prefix: /loki
+        storage: { filesystem: { chunks_directory: /loki/chunks, rules_directory: /loki/rules } }
+        replication_factor: 1
+        ring: { kvstore: { store: inmemory } }
+      schema_config:
+        configs:
+          - { from: 2020-10-24, store: tsdb, object_store: filesystem, schema: v13, index: { prefix: index_, period: 24h } }
+      limits_config: { allow_structured_metadata: true, retention_period: 336h }
+      compactor: { working_directory: /loki/compactor, retention_enabled: true, delete_request_store: filesystem }
+  tempo:
+    content: |
+      server: { http_listen_port: 3200 }
+      distributor:
+        receivers: { otlp: { protocols: { grpc: { endpoint: "0.0.0.0:4317" } } } }
+      storage:
+        trace:
+          backend: local
+          wal: { path: /var/tempo/wal }
+          local: { path: /var/tempo/blocks }
+  datasources:
+    content: |
+      apiVersion: 1
+      datasources:
+        - { name: Prometheus, uid: prom, type: prometheus, url: "http://prometheus:9090", isDefault: true }
+        - { name: Tempo, uid: tempo, type: tempo, url: "http://tempo:3200" }
+        - name: Loki
+          uid: loki
+          type: loki
+          url: http://loki:3100
+          jsonData:
+            derivedFields:
+              - { name: traceId, matcherRegex: '"traceId":"(\w+)"', url: "$${__value.raw}", datasourceUid: tempo }
+
+volumes:
+  prometheus:
+  loki:
+  tempo:
+  grafana:
+  glitchtip-db:
+  collector-queue:
