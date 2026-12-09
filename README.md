@@ -13,10 +13,10 @@ Works today:
 - Sample app with /health and opt-in faults, plus a simulator sidecar for link cuts.
 - Shared map viewer: live cursors, follow mode and shared regions over Yjs and Hocuspocus.
 - Docker Compose deploy: socket proxies, autoheal, restart policies.
+- Observability: site collector, Loki, Tempo, Prometheus, Grafana, GlitchTip.
 
 Next:
 
-- Observability: site collector, Loki, Tempo, Prometheus, Grafana, GlitchTip.
 - `make scenario`: every fault on a throwaway site, pass/fail with measured times.
 
 ## Development
