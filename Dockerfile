@@ -8,7 +8,6 @@ COPY apps/central/package.json apps/central/
 COPY apps/agent/package.json apps/agent/
 COPY apps/appserver/package.json apps/appserver/
 COPY apps/web/package.json apps/web/
-COPY apps/viewer/package.json apps/viewer/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build \
@@ -16,9 +15,7 @@ RUN bun run build \
  && cp apps/central/src/schema.sql /out/central/ && cp -r apps/web/dist /out/central/web \
  && bun build --target=bun apps/agent/src/index.ts --outdir /out/agent \
  && bun build --target=bun apps/appserver/src/index.ts apps/appserver/src/device.ts --outdir /out/appserver \
- && bun build --target=bun apps/viewer/server/index.ts --outdir /out/viewer \
- && bun build --target=bun apps/simulator/src/index.ts --outdir /out/simulator \
- && cp -r apps/viewer/dist /out/viewer/dist
+ && bun build --target=bun apps/simulator/src/index.ts --outdir /out/simulator
 
 FROM base AS runtime
 ENV NODE_ENV=production
@@ -38,10 +35,6 @@ FROM runtime AS appserver
 COPY --from=build /out/appserver ./
 CMD ["bun", "index.js"]
 
-FROM runtime AS viewer
-COPY --from=build /out/viewer ./
-ENV DIST=/app/dist DB_FILE=/data/collab.sqlite HOST=0.0.0.0
-CMD ["bun", "index.js"]
 
 # root: tc needs the NET_ADMIN capability compose grants
 FROM base AS simulator

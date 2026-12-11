@@ -8,7 +8,7 @@ Bun 1.4.5 (package manager and runtime, pinned in `mise.toml`) and Vite+ 1.8.0.
 bun install
 bun run check   # vp check: lint + type check
 bun run test    # vp test: Vitest; set TEST_DATABASE_URL to an empty Postgres database to run the router tests too
-bun run build   # vp run -r build: dashboard and viewer
+bun run build   # vp run -r build: dashboard
 bun run agent:binary   # dist/site-agent, one file, no Bun needed on the host
 ```
 
@@ -18,9 +18,8 @@ Each machine picks a profile. The Dockerfile has one target per app, so an image
 
 | Profile | Services | Settings |
 | --- | --- | --- |
-| `central` | central API + dashboard, Postgres | `DB_PASSWORD`, `ADMIN_TOKEN` (at least 32 characters), `METRICS_TOKEN` (`make init` writes both), `SITES=id:name:token,...`, `CENTRAL_PORT` (8700); optional `OTEL_EXPORTER_OTLP_ENDPOINT`, `GLITCHTIP_DSN`, `LOG_LEVEL`, `KUMA_URL` + `KUMA_USER` + `KUMA_PASSWORD` (outside check per site, filled by `make monitoring`), `LINK_VIEWER`, `LINK_KUMA`, `LINK_GRAFANA`, `LINK_GLITCHTIP` (header links, shown only when set) |
+| `central` | central API + dashboard, Postgres | `DB_PASSWORD`, `ADMIN_TOKEN` (at least 32 characters), `METRICS_TOKEN` (`make init` writes both), `SITES=id:name:token,...`, `CENTRAL_PORT` (8700); optional `OTEL_EXPORTER_OTLP_ENDPOINT`, `GLITCHTIP_DSN`, `LOG_LEVEL`, `KUMA_URL` + `KUMA_USER` + `KUMA_PASSWORD` (outside check per site, filled by `make monitoring`), `LINK_KUMA`, `LINK_GRAFANA`, `LINK_GLITCHTIP` (header links, shown only when set) |
 | `site` | appserver, agent (outbox in a volume), OpenTelemetry collector (disk queue in a volume, sends to `CENTRAL_URL` with `SITE_TOKEN`; 4318 only inside the site network), socket proxy, autoheal and its own socket proxy (and the fake device) | `SITE_ID`, `SITE_TOKEN`, `CENTRAL_URL`, `RELEASE`, `KUMA_PUSH_URL`, `OUTBOX_MAX_BYTES` (200 MB), `CENTRAL_TIMEOUT_MS` (15000) |
-| `viewer` | viewer server (SQLite in a volume) | `VIEWER_TOKEN` (edit), `VIEWER_VIEW_TOKEN` (read-only), `VIEWER_PORT` (8710) |
 | `monitoring` | Uptime Kuma (uptime, push monitor per site) | `KUMA_PORT` (8720) |
 | `observability` (with `-f deploy/observability.compose.yml`, `make observability`) | OpenTelemetry gateway (Docker logs of central's host except the site apps, whose logs come through their site's collector; OTLP traces, logs and metrics from central on 4318 and from the site relay on 4319, which needs `INGEST_RELAY_TOKEN` and is the only way to set a `site`; redaction in allowlist mode; disk queue), Prometheus (scrapes central, OTLP metrics with a `site` label), Loki (14 days, `site` as structured metadata), Tempo, Grafana (log lines link to their trace), GlitchTip (errors); points central at the gateway (`OTLP_INGEST_URL`) and GlitchTip | `METRICS_TOKEN`, `GRAFANA_PASSWORD`, `GLITCHTIP_PASSWORD` (GlitchTip sign-in as `admin@example.com`), `GLITCHTIP_DB_PASSWORD`, `GLITCHTIP_SECRET_KEY`, `INGEST_RELAY_TOKEN`, `GLITCHTIP_DSN`, `GLITCHTIP_API_TOKEN` (dev, read-only), all written by `make observability`; `GRAFANA_PORT` (8730), `GLITCHTIP_PORT` (8731) |
 
@@ -31,12 +30,11 @@ cd deploy
 docker compose -p fb-central -f compose.yml --profile central up -d --build     # reads .env
 # on this one host, site.local.yml joins the agent to central's network (CENTRAL_URL=http://central:8700)
 docker compose -p fb-site-berlin-1 -f compose.yml -f site.local.yml --env-file site-berlin-1.env --profile site up -d --build
-VIEWER_TOKEN=demo-token VIEWER_VIEW_TOKEN=demo-view-token docker compose -p fb-viewer -f compose.yml --profile viewer up -d --build
 # optional, next to central: Grafana on 8730, GlitchTip on 8731 (secrets, GlitchTip sign-in, project and DSN set up for you)
 make -C .. observability
 ```
 
-Dashboard: http://127.0.0.1:8700. Viewer: http://127.0.0.1:8710, open two windows.
+Dashboard: http://127.0.0.1:8700.
 
 Or with `make` (works the same on a Linux server and in OrbStack or Docker Desktop on a Mac):
 
@@ -44,7 +42,6 @@ Or with `make` (works the same on a Linux server and in OrbStack or Docker Deskt
 make setup                               # from a fresh clone: checks tools, installs, starts central and two sites
 make test                                # lint, types and all tests, router tests on a throwaway Postgres
 make observability                       # Grafana, Loki, Tempo, Prometheus, GlitchTip and the OTel gateway; make up keeps them wired; sign-in passwords in deploy/.env
-make viewer                              # shared map viewer on http://127.0.0.1:8710, token: make viewer-token
 make up                                  # central + dashboard, writes deploy/.env with fresh secrets the first time
 make add-site ID=lisbon-3 NAME="Lisbon"   # registers the site with central and starts its stack
 make sites                                # health, release and seconds since last heartbeat per site

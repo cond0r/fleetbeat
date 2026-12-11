@@ -34,7 +34,6 @@ services:
       KUMA_URL: ${KUMA_URL:-}
       KUMA_USER: ${KUMA_USER:-}
       KUMA_PASSWORD: ${KUMA_PASSWORD:-}
-      LINK_VIEWER: ${LINK_VIEWER:-}
       LINK_KUMA: ${LINK_KUMA:-}
       LINK_GRAFANA: ${LINK_GRAFANA:-}
       LINK_GLITCHTIP: ${LINK_GLITCHTIP:-}
@@ -162,21 +161,6 @@ services:
       interval: 2s
     restart: unless-stopped
 
-  viewer:
-    <<: *app
-    profiles: [viewer]
-    build: { context: .., target: viewer }
-    image: fleetbeat/viewer:local
-    environment:
-      VIEWER_TOKEN: ${VIEWER_TOKEN:-}
-      VIEWER_VIEW_TOKEN: ${VIEWER_VIEW_TOKEN:-}
-      RELEASE: ${RELEASE:-0.1.0}
-    volumes: [viewer:/data]
-    ports: ["127.0.0.1:${VIEWER_PORT:-8710}:8710"]
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8710/healthz"]
-      interval: 10s
-
   kuma:
     profiles: [monitoring]
     image: louislam/uptime-kuma:2.5.11
@@ -299,7 +283,6 @@ volumes:
   outbox:
   db:
   data:
-  viewer:
   kuma:
   collector-queue:
   simulator:

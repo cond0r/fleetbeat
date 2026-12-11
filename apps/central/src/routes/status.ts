@@ -6,7 +6,6 @@ import { centralKinds } from "../simulate.ts";
 import { adminProcedure } from "../trpc.ts";
 
 const TOOL_LINKS = [
-  ["Image viewer", "LINK_VIEWER"],
   ["Uptime Kuma", "LINK_KUMA"],
   ["Grafana", "LINK_GRAFANA"],
   ["GlitchTip", "LINK_GLITCHTIP"],

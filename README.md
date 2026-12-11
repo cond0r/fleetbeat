@@ -12,7 +12,6 @@ Fleetbeat watches Docker Compose apps on servers you cannot reach: behind a cust
 | App hangs | restarted by autoheal in about 16 s |
 | Link drops for 2 minutes | nothing lost: the backlog arrives in order with its original times, marked synced late |
 | Every fault on a throwaway site | `make scenario` prints pass/fail with measured times |
-| Shared viewer, another person moves their cursor 100 times | 2,000 elements re-checked instead of 74,360; 0 React commits while panning |
 
 ## Try it in 5 minutes
 
@@ -23,7 +22,6 @@ make admin-token                              # sign in at http://127.0.0.1:8700
 make crash ID=porto-3                         # red, restarts itself, green; the audit tab shows it
 make cut ID=porto-3                           # the site loses its link: yellow, then red
 make reconnect ID=porto-3                     # the backlog arrives and the gap is marked late
-make viewer                                   # http://127.0.0.1:8710 in two windows
 ```
 
 ## How it works
@@ -37,8 +35,6 @@ make viewer                                   # http://127.0.0.1:8710 in two win
 - **No personal data in telemetry.** One logger with a field allowlist; unknown fields are dropped and emails and long numbers are scrubbed, on the site and again at central.
 - **Watching the watcher.** Uptime Kuma, outside central, expects a push from every site, so a dead central still raises an alert.
 
-The shared viewer (`apps/viewer`) is the real-time part: live cursors, follow mode and shared regions over Yjs and Hocuspocus, on a blocky aerial map that adds detail as you zoom.
-
 More: [architecture](docs/architecture.md), [operations](docs/operations.md), [decisions](docs/decisions.md).
 
 ## Repository
@@ -50,7 +46,6 @@ apps/
   appserver/   stand-in site app: /health, opt-in chaos endpoints, fake device
   simulator/   demo-only sidecar: device-off, cut, slow (only on sites with SIMULATE)
   web/         dashboard: React, TanStack Query, Jotai (src/atoms), UI SDK (src/components)
-  viewer/      shared map viewer: Yjs + Hocuspocus + OpenSeadragon, see apps/viewer/README.md
 packages/
   telemetry/   logger, request context, traced(), metrics, error reporter, field allowlist
 deploy/
