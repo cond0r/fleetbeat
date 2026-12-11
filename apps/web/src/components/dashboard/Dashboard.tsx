@@ -20,13 +20,15 @@ import { SidePanel } from "../site-detail/SidePanel.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 import { CentralCard } from "./CentralCard.tsx";
 import { Crumbs, Mark } from "./Headline.tsx";
+import { DemoBadge, DemoBar } from "../../demo/DemoBar.tsx";
+import { isDemo } from "../../demo/step.ts";
 
 const CENTRAL_KEYS = [centralStatusQuery().queryKey, fleetProblemsQuery().queryKey];
 const CENTRAL_ATOMS = [centralStatusQueryAtom, centralProblemsQueryAtom];
 
 export function Dashboard() {
   return (
-    <main className="wrap">
+    <main className={isDemo ? "wrap demo" : "wrap"}>
       <TopBar />
       <div className="page">
         <SitesError />
@@ -48,6 +50,7 @@ export function Dashboard() {
         <MenuContent<string> align="end">{(s) => s.payload && <RowMenuItems id={s.payload} />}</MenuContent>
       </Menu>
       <SimulatePanel />
+      {isDemo && <DemoBar />}
       <ToastRegion />
       <OverlayHost />
     </main>
@@ -62,10 +65,16 @@ function TopBar() {
         Fleetbeat
       </h1>
       <Crumbs />
-      <ToolLinks />
-      <Button onClick={() => void simulatePanel.open()}>Simulate</Button>
-      <SignedInAs />
-      <Button onClick={() => void signOut()}>Sign out</Button>
+      {!isDemo && <ToolLinks />}
+      {isDemo ? (
+        <DemoBadge />
+      ) : (
+        <>
+          <Button onClick={() => void simulatePanel.open()}>Simulate</Button>
+          <SignedInAs />
+          <Button onClick={() => void signOut()}>Sign out</Button>
+        </>
+      )}
     </header>
   );
 }
