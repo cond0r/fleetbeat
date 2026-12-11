@@ -174,3 +174,14 @@ it("site series bucket the stored heartbeats: average load, highest memory and d
   assert.equal((await admin().siteSeries({ site: "a", range: "7d" })).bucketS, 3600);
   assert.equal(await code(site("a", "tok-a").siteSeries({ site: "a", range: "24h" })), "UNAUTHORIZED");
 });
+
+it("the fleet strip returns every site's heartbeats of the last 12 minutes with their delay", async () => {
+  const now = Date.now();
+  await beats(new Date(now - 20 * 60_000).toISOString(), new Date(now).toISOString(), "ok");
+  const { now: at, sites } = await admin().fleetBeats();
+  const a = sites.a!;
+  assert.ok(Math.abs(Date.parse(at) - now) < 5000);
+  assert.ok(Math.abs(a.length - 48) <= 1, `${a.length} beats`);
+  assert.ok(a.every((b) => Date.parse(b.at) > now - 12 * 60_000 - 1000));
+  assert.deepEqual([a[0]!.status, a[0]!.delayS], ["ok", 1]);
+});

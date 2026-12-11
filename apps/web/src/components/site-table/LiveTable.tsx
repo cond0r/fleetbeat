@@ -4,7 +4,8 @@ import { siteAtom, siteIdsAtom, type Check, type HostField } from "../../atoms/s
 import { visibleSiteIdsAtom } from "../../atoms/filters.ts";
 import { isActiveAtom, selectSiteAtom } from "../../atoms/detail.ts";
 import { SiteTable, Row } from "./SiteTable.tsx";
-import { ActionsCell, CheckPill, HostCell, NameCell, ReleaseCell, SeenCell } from "./cells.tsx";
+import { ActionsCell, CheckPill, HostCell, NameCell, ReleaseCell } from "./cells.tsx";
+import { StripCell } from "./StripCell.tsx";
 
 const HOST_FIELDS: HostField[] = ["load1", "memPct", "diskPct"];
 
@@ -30,7 +31,7 @@ const SiteRow = memo(function SiteRow({ id }: { id: string }) {
     <Row id={id} status={site.status} active={active} onSelect={(l) => select(active ? null : l)}>
       <NameCell id={id} name={site.name} />
       <ReleaseCell release={site.release} />
-      <SeenCell id={id} at={site.lastSeen} />
+      <StripCell id={id} at={site.lastSeen} />
       <td>
         <span className="checks">
           {checks.map(([name, c]) => (

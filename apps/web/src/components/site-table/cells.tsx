@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { useAtomValue } from "jotai";
-import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { MenuTrigger } from "@ui-sdk/react/menu";
 import { Meter, MeterIndicator, MeterTrack, MeterValue } from "@ui-sdk/react/meter";
 import { TooltipTrigger } from "@ui-sdk/react/tooltip";
@@ -8,7 +7,7 @@ import { siteAtom, type Check, type HostField } from "../../atoms/sites.ts";
 import { outsideSiteAtom } from "../../atoms/central.ts";
 import { levelOf } from "../../lib/gauges.ts";
 import { ago } from "../../lib/format.ts";
-import { checkText, checkTip, rowMenu, seenCard } from "./cellParts.ts";
+import { checkText, checkTip, rowMenu } from "./cellParts.ts";
 
 export const NameCell = memo(function NameCell({ id, name }: { id: string; name: string }) {
   return (
@@ -25,19 +24,6 @@ export const NameCell = memo(function NameCell({ id, name }: { id: string; name:
 });
 export const ReleaseCell = memo(function ReleaseCell({ release }: { release: string | null }) {
   return <td className="part muted">{release ?? "none"}</td>;
-});
-export const SeenCell = memo(function SeenCell({ id, at }: { id: string; at: string | null }) {
-  return (
-    <td className="part muted">
-      {at ? (
-        <HoverCardTrigger controller={seenCard} payload={id} render={<button type="button" className="seen" />}>
-          {new Date(at).toLocaleTimeString()}
-        </HoverCardTrigger>
-      ) : (
-        "never"
-      )}
-    </td>
-  );
 });
 export function SeenDetail({ id }: { id: string }) {
   const at = useAtomValue(siteAtom(id))?.lastSeen ?? null;

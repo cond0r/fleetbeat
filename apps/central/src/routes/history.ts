@@ -184,4 +184,16 @@ const heartbeats = adminProcedure.input(heartbeatsInput).query(async ({ input })
   }));
 });
 
-export const historyRoutes = { siteHistory, siteSeries, heartbeats };
+type StripRow = { site: string; at: Date; status: string; delay: number };
+const fleetBeats = adminProcedure.query(async () => {
+  const rows = await sql<StripRow[]>`
+    SELECT s.id AS site, h.at, h.status, extract(epoch FROM h.received_at - h.at)::float8 AS delay
+    FROM sites s, LATERAL (SELECT at, received_at, status FROM site_heartbeats
+      WHERE site_id = s.id AND at > now() - interval '12 minutes') h
+    ORDER BY h.at`;
+  const sites: Record<string, { at: string; status: string; delayS: number }[]> = {};
+  for (const r of rows) (sites[r.site] ??= []).push({ at: r.at.toISOString(), status: r.status, delayS: r.delay });
+  return { now: new Date().toISOString(), sites };
+});
+
+export const historyRoutes = { siteHistory, siteSeries, heartbeats, fleetBeats };

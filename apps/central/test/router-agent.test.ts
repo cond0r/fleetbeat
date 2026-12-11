@@ -37,6 +37,7 @@ const adminCalls: Call[] = [
   ["clientError", (c) => c.clientError({ name: "E", message: "m", kind: "error" })],
   ["centralStatus", (c) => c.centralStatus()],
   ["heartbeats", (c) => c.heartbeats({ site: "a" })],
+  ["fleetBeats", (c) => c.fleetBeats()],
   ["request", (c) => c.request({ site: "a", kind: "restart", target: "appserver" })],
   ["simulate", (c) => c.simulate({ sites: ["a"], kind: "crash" })],
   ["scenarioStart", (c) => c.scenarioStart({ site: "a", scenario: "recovery" })],

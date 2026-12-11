@@ -9,3 +9,4 @@ export function prefetchFleet() {
   void queryClient.prefetchQuery(centralStatusQuery());
   void queryClient.prefetchQuery(fleetProblemsQuery());
 }
+export const fleetBeatsQuery = () => ({ ...trpc.fleetBeats.queryOptions(), refetchInterval: 5_000 });

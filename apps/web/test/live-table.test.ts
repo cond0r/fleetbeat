@@ -50,13 +50,13 @@ const seed = (sites: unknown) =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-test("a poll that only moves last seen rerenders the seen cell and no check pill, meter or name", async () => {
+test("a poll that only moves last seen rerenders the heartbeat cell and no check pill, meter or name", async () => {
   await seed([site("a", 0), site("b", 0)]);
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(h(Provider, { store }, h(Suspense, { fallback: null }, h(LiveTable)))));
   for (const k in counted) delete counted[k];
   await seed([site("a", 5), site("b", 0)]);
-  const cells = ["SeenCell", "CheckPill", "HostCell", "NameCell", "ReleaseCell", "ActionsCell"];
+  const cells = ["StripCell", "CheckPill", "HostCell", "NameCell", "ReleaseCell", "ActionsCell"];
   assert.deepEqual(
     cells.map((c) => counted[c] ?? 0),
     [1, 0, 0, 0, 0, 0],
