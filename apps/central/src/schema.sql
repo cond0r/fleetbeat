@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS audit (
   trace_id text
 );
 CREATE INDEX IF NOT EXISTS audit_at ON audit (at DESC);
+CREATE INDEX IF NOT EXISTS audit_site ON audit (site_id, id DESC);
 ALTER TABLE sites ADD COLUMN IF NOT EXISTS state_at timestamptz;
 DROP TABLE IF EXISTS site_logs;
 CREATE TABLE IF NOT EXISTS site_heartbeats (

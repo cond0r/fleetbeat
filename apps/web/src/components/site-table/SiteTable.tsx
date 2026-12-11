@@ -13,6 +13,7 @@ import {
   type StatusFilter,
 } from "../../atoms/filters.ts";
 import { SiteDetail } from "../site-detail/SiteDetail.tsx";
+import { panelOpenAtom } from "../../atoms/detail.ts";
 import { FleetHeadline } from "../dashboard/Headline.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 import { StripLegend } from "./StripCell.tsx";
@@ -80,6 +81,7 @@ function NoSites() {
 }
 
 export function SiteTable({ children, shown, total }: { children: ReactNode; shown: number; total: number }) {
+  const narrow = useAtomValue(panelOpenAtom);
   return (
     <section className="panel">
       <div className="panelhead">
@@ -96,13 +98,13 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
       </div>
       <Boundary queryKeys={SITES_KEYS} atoms={SITES_ATOMS} box="table">
         <div className="tablewrap">
-          <table className="sitetable">
+          <table className={narrow ? "sitetable narrow" : "sitetable"}>
             <colgroup>
               <col className="c-status" />
               <col className="c-site" />
               <col className="c-rel" />
               <col className="c-seen" />
-              <col className="c-checks" />
+              {!narrow && <col className="c-checks" />}
               <col className="c-gauge" />
               <col className="c-gauge" />
               <col className="c-gauge" />
@@ -116,7 +118,7 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
                 <th>Site</th>
                 <th>Release</th>
                 <th>Heartbeats, last 12 min</th>
-                <th>Checks</th>
+                {!narrow && <th>Checks</th>}
                 <th>Load</th>
                 <th>Mem</th>
                 <th>Disk</th>
@@ -137,6 +139,7 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
 
 type RowProps = { id: string; status: string; active: boolean; onSelect: (id: string) => void; children: ReactNode };
 export function Row({ id, status, active, onSelect, children }: RowProps) {
+  const narrow = useAtomValue(panelOpenAtom);
   return (
     <>
       <tr
@@ -169,7 +172,7 @@ export function Row({ id, status, active, onSelect, children }: RowProps) {
       </tr>
       {active && (
         <tr className="detail">
-          <td colSpan={9}>
+          <td colSpan={narrow ? 8 : 9}>
             <SiteDetail id={id} />
           </td>
         </tr>
