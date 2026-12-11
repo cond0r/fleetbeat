@@ -26,8 +26,6 @@ help:
 	@echo "make rm-site ID=lisbon-3          stop a site and delete it everywhere"
 	@echo "make sites                      list sites and their containers"
 	@echo "make admin-token               print the dashboard sign-in token"
-	@echo "make viewer                    shared image viewer on http://127.0.0.1:8710 (open two windows)"
-	@echo "make viewer-token              print the viewer edit and view tokens"
 	@echo "make down                      stop everything (data kept)"
 	@echo "make scenario                   run every fault on a throwaway site and check the outcome (about 7 min)"
 	@echo ""
@@ -83,17 +81,6 @@ observability: init
 	$(CENTRAL) --profile observability up -d --build --wait
 	@echo "Grafana: http://127.0.0.1:8730 (admin, GRAFANA_PASSWORD in deploy/.env)  GlitchTip: http://127.0.0.1:8731 (admin@example.com, GLITCHTIP_PASSWORD in deploy/.env)"
 
-viewer: init
-	@grep -q '^VIEWER_TOKEN=' deploy/.env || printf 'VIEWER_TOKEN=%s\n' "$$(openssl rand -hex 16)" >> deploy/.env
-	@grep -q '^VIEWER_VIEW_TOKEN=' deploy/.env || printf 'VIEWER_VIEW_TOKEN=%s\n' "$$(openssl rand -hex 16)" >> deploy/.env
-	$(D) -p fb-viewer --env-file deploy/.env --profile viewer up -d --build --wait
-	@grep -q '^LINK_VIEWER=' deploy/.env || { printf 'LINK_VIEWER=http://127.0.0.1:8710\n' >> deploy/.env; $(CENTRAL) up -d --wait >/dev/null; }
-	@echo "viewer: http://127.0.0.1:8710  tokens: make viewer-token"
-
-viewer-token:
-	@sed -n 's/^VIEWER_TOKEN=/edit: /p' deploy/.env
-	@sed -n 's/^VIEWER_VIEW_TOKEN=/view: /p' deploy/.env
-
 admin-token:
 	@grep '^ADMIN_TOKEN=' deploy/.env | cut -d= -f2-
 
@@ -121,7 +108,6 @@ sites:
 down:
 	@for f in deploy/site-*.env; do [[ -f "$$f" ]] || continue; id=$$(basename "$$f" .env); id=$${id#site-}; $(MAKE) -s stop-site ID=$$id; done
 	$(CENTRAL) --profile monitoring --profile observability stop
-	-$(D) -p fb-viewer --env-file deploy/.env --profile viewer stop
 
 crash hang stuck: need-id
 	@docker exec $(SERVER) wget -qO- --post-data= http://127.0.0.1:3000/chaos/$(subst hang,unhealthy,$(subst stuck,stuck-queue,$@)) \
@@ -155,4 +141,4 @@ stop-site: need-id
 start-site: need-id
 	$(SITE) start
 
-.PHONY: help need-id tools setup test init viewer viewer-token up monitoring observability admin-token add-site rm-site sites down crash hang stuck device-off device-on cut reconnect slow fast stop-site start-site scenario
+.PHONY: help need-id tools setup test init up monitoring observability admin-token add-site rm-site sites down crash hang stuck device-off device-on cut reconnect slow fast stop-site start-site scenario

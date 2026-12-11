@@ -26,7 +26,7 @@ jobs:
         run: bun run check
       - name: Dead code & unused exports
         run: bunx knip
-      - name: Build web & viewer
+      - name: Build web
         run: bun run build
       - name: Compile standalone agent binary
         run: bun run agent:binary
@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [central, agent, appserver, viewer, simulator]
+        target: [central, agent, appserver, simulator]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

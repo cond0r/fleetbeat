@@ -16,11 +16,6 @@
         "test/*.test.ts"
       ]
     },
-    "apps/viewer": {
-      "entry": [
-        "test/*.test.ts"
-      ]
-    },
     "apps/central": {
       "entry": [
         "src/server.ts",
