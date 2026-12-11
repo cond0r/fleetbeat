@@ -43,7 +43,7 @@ test("the app shows only the loading state until central answers, Cannot reach c
   await act(() => new Promise((r) => setTimeout(r, 30)));
   assert.deepEqual(
     [text(".topbar h1"), text(".panel h2"), inMain("[aria-label=Loading]") > 2, inMain(".actor [role=status]"), sent],
-    ["Appserver watch", "Sites", true, 1, [["/api/session", null]]],
+    ["Fleetbeat", "Fleet", true, 1, [["/api/session", null]]],
   );
   await act(async () => answer(new Response(null, { status: 502 })));
   await until(() => text(".boundary-error p") === "Could not load: Cannot reach central: HTTP 502");
@@ -54,7 +54,7 @@ test("the app shows only the loading state until central answers, Cannot reach c
   AbortSignal.timeout = timeout;
   reply = () => Promise.resolve(new Response(null, { status: 401 }));
   await click("Retry");
-  await until(() => text(".login h1") === "Appserver watch");
+  await until(() => text(".login h1") === "Fleetbeat");
   assert.equal(document.querySelector("main.wrap"), null);
 });
 
@@ -83,7 +83,7 @@ test("sign-out that fails stays on Dashboard and says so; a 204 shows Login and 
   reply = (path) =>
     path === "/api/session" ? Promise.resolve(new Response(null, { status: 204 })) : new Promise(() => {});
   await click("Sign out");
-  await until(() => text(".login h1") === "Appserver watch");
+  await until(() => text(".login h1") === "Fleetbeat");
   assert.deepEqual(
     [cached().map((q) => q.queryKey), text(".login .err"), document.querySelector("input")?.maxLength],
     [[SESSION_KEY], "", 40],

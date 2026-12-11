@@ -18,6 +18,7 @@ import { checkTip, rowMenu, seenCard } from "../site-table/cellParts.ts";
 import { LiveTable } from "../site-table/LiveTable.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 import { CentralCard } from "./CentralCard.tsx";
+import { Crumbs, Mark } from "./Headline.tsx";
 
 const CENTRAL_KEYS = [centralStatusQuery().queryKey, fleetProblemsQuery().queryKey];
 const CENTRAL_ATOMS = [centralStatusQueryAtom, centralProblemsQueryAtom];
@@ -26,11 +27,13 @@ export function Dashboard() {
   return (
     <main className="wrap">
       <TopBar />
-      <SitesError />
-      <Boundary queryKeys={CENTRAL_KEYS} atoms={CENTRAL_ATOMS} box="card">
-        <CentralCard />
-      </Boundary>
-      <LiveTable />
+      <div className="page">
+        <SitesError />
+        <LiveTable />
+        <Boundary queryKeys={CENTRAL_KEYS} atoms={CENTRAL_ATOMS} box="card">
+          <CentralCard />
+        </Boundary>
+      </div>
       <Tooltip controller={checkTip}>
         <TooltipContent<string>>{(s) => s.payload && <CheckTip k={s.payload} />}</TooltipContent>
       </Tooltip>
@@ -50,7 +53,11 @@ export function Dashboard() {
 function TopBar() {
   return (
     <header className="topbar">
-      <h1>Appserver watch</h1>
+      <h1>
+        <Mark />
+        Fleetbeat
+      </h1>
+      <Crumbs />
       <ToolLinks />
       <Button onClick={() => void simulatePanel.open()}>Simulate</Button>
       <SignedInAs />
