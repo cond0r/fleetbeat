@@ -2,7 +2,7 @@ import { memo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { siteAtom, siteIdsAtom, type Check, type HostField } from "../../atoms/sites.ts";
 import { visibleSiteIdsAtom } from "../../atoms/filters.ts";
-import { isActiveAtom, selectSiteAtom } from "../../atoms/detail.ts";
+import { isActiveAtom, panelOpenAtom, selectSiteAtom } from "../../atoms/detail.ts";
 import { SiteTable, Row } from "./SiteTable.tsx";
 import { ActionsCell, CheckPill, HostCell, NameCell, ReleaseCell } from "./cells.tsx";
 import { StripCell } from "./StripCell.tsx";
@@ -24,6 +24,7 @@ export function LiveTable() {
 const SiteRow = memo(function SiteRow({ id }: { id: string }) {
   const site = useAtomValue(siteAtom(id));
   const active = useAtomValue(isActiveAtom(id));
+  const narrow = useAtomValue(panelOpenAtom);
   const select = useSetAtom(selectSiteAtom);
   if (!site) return null;
   const checks = Object.entries(site.health?.checks ?? {});
@@ -32,13 +33,15 @@ const SiteRow = memo(function SiteRow({ id }: { id: string }) {
       <NameCell id={id} name={site.name} />
       <ReleaseCell release={site.release} />
       <StripCell id={id} at={site.lastSeen} />
-      <td>
-        <span className="checks">
-          {checks.map(([name, c]) => (
-            <CheckPill key={name} id={id} name={name} c={c as Check} />
-          ))}
-        </span>
-      </td>
+      {!narrow && (
+        <td>
+          <span className="checks">
+            {checks.map(([name, c]) => (
+              <CheckPill key={name} id={id} name={name} c={c as Check} />
+            ))}
+          </span>
+        </td>
+      )}
       {HOST_FIELDS.map((field) => (
         <HostCell key={field} field={field} value={site.host?.[field] ?? null} cpus={site.host?.cpus ?? null} />
       ))}

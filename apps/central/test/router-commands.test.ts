@@ -141,3 +141,18 @@ it("payloads outside the schema are refused with BAD_REQUEST and store nothing",
   for (const [name, call] of refused) assert.equal(await code(call()), "BAD_REQUEST", name);
   assert.equal((await db.sql`SELECT id FROM commands UNION ALL SELECT id FROM scenario_runs`).length, 0);
 });
+
+it("one site's audit is its own newest 50 rows, however busy the rest of the fleet is", async () => {
+  await db.sql`INSERT INTO audit (actor, site_id, action) VALUES ('agent', 'a', 'health.changed')`;
+  await db.sql`INSERT INTO audit (actor, site_id, action) SELECT 'agent', 'b', 'backfill' FROM generate_series(1, 60)`;
+  assert.equal(
+    (await admin().audit()).some((r) => r.site_id === "a"),
+    false,
+  );
+  const own = await admin().audit({ site: "a" });
+  assert.deepEqual(
+    own.map((r) => [r.site_id, r.action]),
+    [["a", "health.changed"]],
+  );
+  assert.equal((await admin().audit({ site: "b" })).length, 50);
+});

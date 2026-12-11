@@ -33,6 +33,7 @@ export const siteMetricsQuery = (site: string) => ({
 });
 export const commandsQuery = (site: string) => trpc.commands.queryOptions({ site });
 export const auditQuery = () => trpc.audit.queryOptions();
+export const siteAuditQuery = (site: string) => ({ ...trpc.audit.queryOptions({ site }), refetchInterval: 5_000 });
 
 export function prefetchSite(site: string, range: SeriesRange) {
   void queryClient.prefetchQuery(siteLogsQuery(site));

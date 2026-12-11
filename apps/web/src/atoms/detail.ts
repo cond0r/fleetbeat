@@ -37,6 +37,7 @@ export const showCommandAtom = atom(null, (_get, set, id: number) => {
   set(detailTabAtom, "commands");
   set(openCommandAtom, id);
 });
+export const panelOpenAtom = atom((get) => get(selectedSiteIdAtom) !== null);
 export const isActiveAtom = atomFamily((id: string) => atom((get) => get(selectedSiteIdAtom) === id));
 
 export const logsQueryAtom = atomFamily((site: string) =>

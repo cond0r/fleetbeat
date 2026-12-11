@@ -34,9 +34,10 @@ const request = adminProcedure
   .input(z.object({ site: z.string(), kind: z.literal("restart"), target: z.string().regex(/^[a-z0-9-]{1,40}$/) }))
   .mutation(({ ctx, input }) => requestRestart(ctx, input.site, input.target));
 
-const audit = adminProcedure.query(async () => {
+const audit = adminProcedure.input(z.object({ site: z.string() }).optional()).query(async ({ input }) => {
   const rows = await sql<AuditRow[]>`
-    SELECT id, at, actor, site_id, action, detail, trace_id FROM audit ORDER BY id DESC LIMIT 50`;
+    SELECT id, at, actor, site_id, action, detail, trace_id FROM audit
+    WHERE ${input ? sql`site_id = ${input.site}` : sql`true`} ORDER BY id DESC LIMIT 50`;
   return rows.map((r) => ({ ...r, id: Number(r.id), at: r.at.toISOString() }));
 });
 
