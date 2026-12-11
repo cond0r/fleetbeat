@@ -15,6 +15,7 @@ import {
 import { SiteDetail } from "../site-detail/SiteDetail.tsx";
 import { FleetHeadline } from "../dashboard/Headline.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
+import { StripLegend } from "./StripCell.tsx";
 
 const ANY = "any";
 function Filters() {
@@ -114,7 +115,7 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
                 </th>
                 <th>Site</th>
                 <th>Release</th>
-                <th>Heartbeat</th>
+                <th>Heartbeats, last 12 min</th>
                 <th>Checks</th>
                 <th>Load</th>
                 <th>Mem</th>
@@ -127,6 +128,7 @@ export function SiteTable({ children, shown, total }: { children: ReactNode; sho
             <tbody>{children}</tbody>
           </table>
         </div>
+        <StripLegend />
         <NoSites />
       </Boundary>
     </section>

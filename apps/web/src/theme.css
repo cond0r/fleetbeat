@@ -46,3 +46,19 @@ body { font: 14px/1.5 var(--ui-font-sans); }
   .topbar { padding: 8px 12px; }
   .panelhead h2 { font-size: 26px; }
 }
+
+.sitetable .c-seen { width: 280px; }
+.sitetable .c-checks { width: 210px; }
+.beat-cell .strip { display: flex; gap: 2px; height: 18px; }
+.tick { flex: 1; min-width: 2px; border-radius: 1px; background: var(--green); }
+.tick.late { background: none; box-shadow: inset 0 0 0 1px var(--green); }
+.tick.warn { background: var(--yellow); }
+.tick.down { background: var(--red); }
+.tick.gap { background: var(--line); }
+.tick.none { background: transparent; }
+.beat-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; color: var(--mut); }
+.beat-sub .warn { color: var(--yellow); }
+.beat-sub .bad { color: var(--red); }
+.strip-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 12px; }
+.strip-legend > span { display: flex; align-items: center; gap: 6px; }
+.strip-legend .tick { flex: none; width: 3px; height: 12px; }
