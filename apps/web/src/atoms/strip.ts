@@ -20,3 +20,10 @@ export const stripAtom = atomFamily((site: string) =>
     return { ticks, note: stripNote(ticks) };
   }),
 );
+
+export const unsteadyAtom = atom((get) => {
+  const d = get(fleetBeatsAtom);
+  if (!d) return 0;
+  const now = Date.parse(d.now);
+  return Object.values(d.sites).filter((beats) => strip(beats, now).some((t) => t === "warn" || t === "down")).length;
+});

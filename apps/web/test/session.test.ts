@@ -71,7 +71,7 @@ test("a tab with a valid cookie lands on Dashboard, fetches the fleet with its s
   await until(() => text(".topbar .actor") === "signed in as ana" && cached().length === 2);
   assert.deepEqual(
     new Set(sent.map((c) => c.join(" "))),
-    new Set(["/api/session ", "/trpc/sites s1", "/trpc/centralStatus s1", "/trpc/problems s1"]),
+    new Set(["/api/session ", "/trpc/sites s1", "/trpc/fleetBeats s1", "/trpc/centralStatus s1", "/trpc/problems s1"]),
   );
   assert.equal(sessionStorage.length, 0);
 });
