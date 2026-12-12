@@ -1,5 +1,4 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
 
 const COOKIE = "fb-admin";
@@ -52,8 +51,8 @@ function verifySession(raw: string, secret: string): Session | null {
   }
 }
 
-function readCookie(req: IncomingMessage, name: string): string {
-  const pair = (req.headers.cookie ?? "").split(/;\s*/).find((c) => c.startsWith(`${name}=`)) ?? "";
+function readCookie(req: Request, name: string): string {
+  const pair = (req.headers.get("cookie") ?? "").split(/;\s*/).find((c) => c.startsWith(`${name}=`)) ?? "";
   try {
     return decodeURIComponent(pair.slice(name.length + 1));
   } catch {
@@ -61,18 +60,17 @@ function readCookie(req: IncomingMessage, name: string): string {
   }
 }
 
-function cookie(req: IncomingMessage, name: string, value: string, age: string) {
-  const tls = "encrypted" in req.socket && req.socket.encrypted === true;
-  const https = tls || req.headers["x-forwarded-proto"] === "https";
+function cookie(req: Request, name: string, value: string, age: string) {
+  const https = new URL(req.url).protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
   return `${name}=${value}${age}; HttpOnly; SameSite=Strict; Path=/${https ? "; Secure" : ""}`;
 }
 
-function sessionOf(req: IncomingMessage, secret: string): Session | null {
+function sessionOf(req: Request, secret: string): Session | null {
   return verifySession(readCookie(req, COOKIE), secret);
 }
 
 export function adminOf(
-  req: IncomingMessage,
+  req: Request,
   isAdmin: (token: string) => boolean,
   secret: string,
   bearer: string,
@@ -80,14 +78,14 @@ export function adminOf(
 ): { actor?: string; admin: boolean } {
   if (bearer) return { actor: headerActor, admin: isAdmin(bearer) };
   const session = sessionOf(req, secret);
-  const headerSid = typeof req.headers["x-session"] === "string" ? req.headers["x-session"] : "";
-  return { actor: session?.actor, admin: session !== null && sameStr(headerSid, session.sid) };
+  return { actor: session?.actor, admin: session !== null && sameStr(req.headers.get("x-session") ?? "", session.sid) };
 }
 
-async function bodyIn(req: IncomingMessage): Promise<{ token: string; actor?: unknown }> {
+async function bodyIn(req: Request): Promise<{ token: string; actor?: unknown }> {
   let text = "";
-  for await (const chunk of req) {
-    text += String(chunk);
+  const decoder = new TextDecoder();
+  for await (const chunk of req.body ?? []) {
+    text += decoder.decode(chunk, { stream: true });
     if (text.length > MAX_BODY) return { token: "" };
   }
   try {
@@ -98,46 +96,35 @@ async function bodyIn(req: IncomingMessage): Promise<{ token: string; actor?: un
   }
 }
 
-const json = (res: ServerResponse, body: Session, cookies: string[] = []) =>
-  res.writeHead(200, { "content-type": "application/json", "set-cookie": cookies }).end(JSON.stringify(body));
+function headersOf(cookies: string[]) {
+  const headers = new Headers({ "cache-control": "no-store" });
+  for (const c of cookies) headers.append("set-cookie", c);
+  return headers;
+}
+const empty = (status: number, cookies: string[] = []) => new Response(null, { status, headers: headersOf(cookies) });
+const json = (body: Session, cookies: string[] = []) => {
+  const headers = headersOf(cookies);
+  headers.set("content-type", "application/json");
+  return new Response(JSON.stringify(body), { status: 200, headers });
+};
 
 export async function adminSession(
-  req: IncomingMessage,
-  res: ServerResponse,
+  req: Request,
   isAdmin: (token: string) => boolean,
   secret: string,
-) {
-  res.setHeader("cache-control", "no-store");
-  if (req.method === "DELETE") {
-    res
-      .writeHead(204, { "set-cookie": [cookie(req, COOKIE, "", CLEAR), cookie(req, LEGACY_ACTOR_COOKIE, "", CLEAR)] })
-      .end();
-    return;
-  }
+): Promise<Response> {
+  if (req.method === "DELETE")
+    return empty(204, [cookie(req, COOKIE, "", CLEAR), cookie(req, LEGACY_ACTOR_COOKIE, "", CLEAR)]);
   if (req.method === "GET") {
     const session = sessionOf(req, secret);
-    if (session) json(res, session);
-    else res.writeHead(401).end();
-    return;
+    return session ? json(session) : empty(401);
   }
-  if (req.method !== "POST") {
-    res.writeHead(405).end();
-    return;
-  }
-  if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
-    res.writeHead(415).end();
-    return;
-  }
+  if (req.method !== "POST") return empty(405);
+  if (req.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return empty(415);
   const { token, actor } = await bodyIn(req);
   const named = Actor.safeParse(actor);
-  if (!named.success) {
-    res.writeHead(400).end();
-    return;
-  }
-  if (!token || !isAdmin(token)) {
-    res.writeHead(401).end();
-    return;
-  }
+  if (!named.success) return empty(400);
+  if (!token || !isAdmin(token)) return empty(401);
   const session = { sid: randomBytes(16).toString("hex"), actor: named.data };
-  json(res, session, [cookie(req, COOKIE, signSession(session, secret), MAX_AGE)]);
+  return json(session, [cookie(req, COOKIE, signSession(session, secret), MAX_AGE)]);
 }

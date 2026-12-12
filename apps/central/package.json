@@ -2,10 +2,14 @@
   "name": "@fleetbeat/central",
   "private": true,
   "type": "module",
-  "exports": { "./router": "./src/router.ts" },
+  "exports": {
+    "./router": "./src/router.ts"
+  },
   "dependencies": {
     "@fleetbeat/telemetry": "workspace:*",
+    "@hono/node-server": "^2.1.11",
     "@trpc/server": "^11.35.2",
+    "hono": "^5.0.1",
     "postgres": "^3.4.7",
     "zod": "^4.6.7"
   }
