@@ -20,7 +20,6 @@ export const STEPS: [string, string, string][] = [
 ];
 const NOW_TICK = [12, 26, 34, 38, 44, 48];
 const TICK_MS = 15_000;
-const BASE = Date.UTC(2026, 11, 10, 9, 0, 0);
 const SITES = [
   { id: "berlin-1", name: "Berlin", load: 0.42, mem: 38, joined: -48 },
   { id: "lisbon-2", name: "Lisbon (on-prem)", load: 0.73, mem: 47, joined: -48 },
@@ -36,7 +35,6 @@ const rand = (n: number) => {
   return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
 };
 const iso = (ms: number) => new Date(ms).toISOString();
-const tickAt = (i: number) => BASE + i * TICK_MS;
 
 function beatStatus(id: string, i: number) {
   if (id === "lisbon-2" && i === 24) return "down";
@@ -67,8 +65,10 @@ const AUDIT: [number, string, string, Record<string, unknown>][] = [
 ];
 
 export function demoState(step: number) {
-  const nowTick = NOW_TICK[step]!,
-    now = tickAt(nowTick) + 5_000;
+  const nowTick = NOW_TICK[step]!;
+  const base = Math.floor(Date.now() / 60_000) * 60_000 - nowTick * TICK_MS;
+  const tickAt = (i: number) => base + i * TICK_MS;
+  const now = tickAt(nowTick) + 5_000;
   const beats: Beats = { now: iso(now), sites: {} };
   const sites = SITES.map((s, k): Site => {
     const rows: Beats["sites"][string] = [];

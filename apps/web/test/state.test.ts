@@ -6,6 +6,7 @@ import { toast } from "@ui-sdk/react/toast";
 
 const mem = new Map<string, string>([["fb-session", JSON.stringify({ actor: "old", token: "leaked" })]]);
 Object.assign(globalThis, {
+  location: { search: "?signin" },
   sessionStorage: {
     getItem: (k: string) => mem.get(k) ?? null,
     setItem: (k: string, v: string) => mem.set(k, v),
