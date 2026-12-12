@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { sql } from "../db.ts";
 import { requestRestart, simulate, simulateInput } from "../simulate.ts";
-import { adminProcedure } from "../trpc.ts";
+import { adminProcedure, viewerProcedure } from "../trpc.ts";
 
 type CommandRow = {
   id: string;
@@ -34,7 +34,7 @@ const request = adminProcedure
   .input(z.object({ site: z.string(), kind: z.literal("restart"), target: z.string().regex(/^[a-z0-9-]{1,40}$/) }))
   .mutation(({ ctx, input }) => requestRestart(ctx, input.site, input.target));
 
-const audit = adminProcedure.input(z.object({ site: z.string() }).optional()).query(async ({ input }) => {
+const audit = viewerProcedure.input(z.object({ site: z.string() }).optional()).query(async ({ input }) => {
   const rows = await sql<AuditRow[]>`
     SELECT id, at, actor, site_id, action, detail, trace_id FROM audit
     WHERE ${input ? sql`site_id = ${input.site}` : sql`true`} ORDER BY id DESC LIMIT 50`;

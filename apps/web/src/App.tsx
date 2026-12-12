@@ -1,7 +1,7 @@
 import { useAtomValue } from "jotai";
 import { hasSessionAtom, SESSION_KEY, sessionStateAtom } from "./atoms/session.ts";
 import { Boundary } from "./components/boundary/Boundary.tsx";
-import { Login } from "./components/login/Login.tsx";
+import { SignIn } from "./components/login/Login.tsx";
 import { Dashboard } from "./components/dashboard/Dashboard.tsx";
 import { Palette } from "./components/palette/Palette.tsx";
 
@@ -25,10 +25,10 @@ function SessionProbe() {
 
 function SessionGate() {
   const state = useAtomValue(sessionStateAtom);
-  if (state === "out") return <Login />;
   return (
     <>
       <Dashboard />
+      <SignIn />
       {state === "in" && <Palette />}
     </>
   );

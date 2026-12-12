@@ -67,6 +67,7 @@ test("a tRPC body over 10 MB answers 413 and the dashboard and API carry securit
 });
 
 const ADMIN = "a".repeat(32);
+const COMMANDS = `/trpc/commands?input=${encodeURIComponent(JSON.stringify({ site: "a" }))}`;
 const signIn = (token: string, contentType = "application/json", extra: Record<string, string> = {}, actor?: unknown) =>
   fetch(`${open.base}/api/session`, {
     method: "POST",
@@ -96,7 +97,7 @@ test("sign-in sets an HMAC-signed HttpOnly SameSite=Strict cookie (never the raw
 
 test("raw or unsigned admin cookies are refused, and sign-out clears session cookies", async () => {
   for (const cookie of [`fb-admin=${ADMIN}`, `other=1; fb-admin=${ADMIN}`, `fb-admin=${"b".repeat(32)}`, ""])
-    assert.equal(await open("/trpc/sites", { headers: { cookie, "x-actor": "ana" } }), 401, cookie);
+    assert.equal(await open(COMMANDS, { headers: { cookie, "x-actor": "ana" } }), 401, cookie);
   const out = await fetch(`${open.base}/api/session`, { method: "DELETE" });
   assert.equal(out.status, 204);
   const cleared = out.headers.getSetCookie().map((c) => /^([\w-]+)=; Max-Age=0;/.exec(c)?.[1]);
@@ -145,7 +146,7 @@ test("a cookie session takes its actor from the signed cookie and needs x-sessio
     [{ cookie, authorization: `Bearer ${ADMIN}`, "x-actor": "ana" }, 200],
     [{ authorization: `Bearer ${ADMIN}` }, 401],
   ] as const)
-    assert.equal(await open("/trpc/sites", { headers }), status, JSON.stringify(headers));
+    assert.equal(await open(COMMANDS, { headers }), status, JSON.stringify(headers));
   const body = JSON.stringify({ site: "a", kind: "restart", target: "web" });
   const headers = { cookie, "x-session": sid, "x-actor": "mallory", "content-type": "application/json" };
   assert.equal(await open("/trpc/request", { method: "POST", headers, body }), 404);

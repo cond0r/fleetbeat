@@ -7,7 +7,7 @@ import { ToastRegion } from "@ui-sdk/react/toast";
 import { Tooltip, TooltipContent } from "@ui-sdk/react/tooltip";
 import { restart } from "../../actions.ts";
 import { selectSiteAtom, showCommandAtom } from "../../atoms/detail.ts";
-import { actorAtom, signOut } from "../../atoms/session.ts";
+import { actorAtom, sessionStateAtom, signedInAtom, signOut } from "../../atoms/session.ts";
 import { sitesErrorAtom } from "../../atoms/sites.ts";
 import { centralLinksAtom, centralProblemsQueryAtom, centralStatusQueryAtom } from "../../atoms/central.ts";
 import { centralStatusQuery, fleetProblemsQuery } from "../../atoms/fleet-queries.ts";
@@ -19,22 +19,24 @@ import { LiveTable } from "../site-table/LiveTable.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 import { CentralCard } from "./CentralCard.tsx";
 import { Crumbs, Mark } from "./Headline.tsx";
-import { DemoBadge, DemoBar } from "../../demo/DemoBar.tsx";
-import { isDemo } from "../../demo/step.ts";
+import { asAdmin, signInDialog } from "../login/Login.tsx";
 
 const CENTRAL_KEYS = [centralStatusQuery().queryKey, fleetProblemsQuery().queryKey];
 const CENTRAL_ATOMS = [centralStatusQueryAtom, centralProblemsQueryAtom];
 
 export function Dashboard() {
+  const signedIn = useAtomValue(signedInAtom);
   return (
-    <main className={isDemo() ? "wrap demo" : "wrap"}>
+    <main className="wrap">
       <TopBar />
       <div className="page">
         <SitesError />
         <LiveTable />
-        <Boundary queryKeys={CENTRAL_KEYS} atoms={CENTRAL_ATOMS} box="card">
-          <CentralCard />
-        </Boundary>
+        {signedIn && (
+          <Boundary queryKeys={CENTRAL_KEYS} atoms={CENTRAL_ATOMS} box="card">
+            <CentralCard />
+          </Boundary>
+        )}
       </div>
       <Tooltip controller={checkTip}>
         <TooltipContent<string>>{(s) => s.payload && <CheckTip k={s.payload} />}</TooltipContent>
@@ -46,7 +48,6 @@ export function Dashboard() {
         <MenuContent<string> align="end">{(s) => s.payload && <RowMenuItems id={s.payload} />}</MenuContent>
       </Menu>
       <SimulatePanel />
-      {isDemo() && <DemoBar />}
       <ToastRegion />
       <OverlayHost />
     </main>
@@ -61,17 +62,29 @@ function TopBar() {
         Fleetbeat
       </h1>
       <Crumbs />
-      {!isDemo() && <ToolLinks />}
-      {isDemo() ? (
-        <DemoBadge />
-      ) : (
-        <>
-          <Button onClick={() => void simulatePanel.open()}>Simulate</Button>
-          <SignedInAs />
-          <Button onClick={() => void signOut()}>Sign out</Button>
-        </>
-      )}
+      <Account />
     </header>
+  );
+}
+
+function Account() {
+  const state = useAtomValue(sessionStateAtom);
+  const simulateButton = <Button onClick={() => asAdmin(() => void simulatePanel.open())}>Simulate</Button>;
+  if (state === "out")
+    return (
+      <>
+        {simulateButton}
+        <span className="muted actor">watching read-only</span>
+        <Button onClick={() => void signInDialog.open()}>Sign in</Button>
+      </>
+    );
+  return (
+    <>
+      <ToolLinks />
+      {simulateButton}
+      <SignedInAs />
+      <Button onClick={() => void signOut()}>Sign out</Button>
+    </>
   );
 }
 
@@ -114,11 +127,14 @@ function RowMenuItems({ id }: { id: string }) {
   const select = useSetAtom(selectSiteAtom);
   const showCommand = useSetAtom(showCommandAtom);
   const onRestart = () =>
-    void restart(id).then((cmd) => {
-      if (cmd === null) return;
-      select(id);
-      showCommand(cmd);
-    });
+    asAdmin(
+      () =>
+        void restart(id).then((cmd) => {
+          if (cmd === null) return;
+          select(id);
+          showCommand(cmd);
+        }),
+    );
   return (
     <MenuItem destructive onSelect={onRestart}>
       Restart appserver

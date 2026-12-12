@@ -3,7 +3,6 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-history.replaceState(null, "", "/?signin");
 sessionStorage.setItem("fb-actor", JSON.stringify({ actor: "old" }));
 const sent: [string, string | null][] = [];
 let reply = (_path: string) => new Promise<Response>(() => {});
@@ -35,7 +34,7 @@ const inMain = (sel: string) => document.querySelectorAll(`main ${sel}`).length;
 const cached = () => queryClient.getQueryCache().findAll({ predicate: (q) => q.state.data !== undefined });
 queryClient.setQueryDefaults(SESSION_KEY, { retry: false });
 
-test("the app shows only the loading state until central answers, Cannot reach central on failure, and Login on 401", async () => {
+test("the app shows only the loading state until central answers, Cannot reach central on failure, and the read-only fleet on 401", async () => {
   let answer: (r: Response) => void = () => {};
   reply = () => new Promise((r) => (answer = r));
   const root = createRoot(document.body.appendChild(document.createElement("div")), { onCaughtError: () => {} });
@@ -43,7 +42,7 @@ test("the app shows only the loading state until central answers, Cannot reach c
   await until(() => sent.length === 1);
   await act(() => new Promise((r) => setTimeout(r, 30)));
   assert.deepEqual(
-    [text(".topbar h1"), text(".panel h2"), inMain("[aria-label=Loading]") > 2, inMain(".actor [role=status]"), sent],
+    [text(".topbar h1"), text(".panel h2"), inMain("[aria-label=Loading]") > 0, inMain(".actor [role=status]"), sent],
     ["Fleetbeat", "Fleet", true, 1, [["/api/session", null]]],
   );
   await act(async () => answer(new Response(null, { status: 502 })));
@@ -55,8 +54,8 @@ test("the app shows only the loading state until central answers, Cannot reach c
   AbortSignal.timeout = timeout;
   reply = () => Promise.resolve(new Response(null, { status: 401 }));
   await click("Retry");
-  await until(() => text(".login h1") === "Fleetbeat");
-  assert.equal(document.querySelector("main.wrap"), null);
+  await until(() => text(".topbar .actor") === "watching read-only");
+  assert.equal(document.querySelector(".central-errors"), null);
 });
 
 test("a tab with a valid cookie lands on Dashboard, fetches the fleet with its sid and keeps nothing in sessionStorage", async () => {
@@ -71,12 +70,12 @@ test("a tab with a valid cookie lands on Dashboard, fetches the fleet with its s
   await until(() => text(".topbar .actor") === "signed in as ana" && cached().length === 2);
   assert.deepEqual(
     new Set(sent.map((c) => c.join(" "))),
-    new Set(["/api/session ", "/trpc/sites s1", "/trpc/fleetBeats s1", "/trpc/centralStatus s1", "/trpc/problems s1"]),
+    new Set(["/api/session ", "/trpc/sites s1", "/trpc/centralStatus s1", "/trpc/problems s1"]),
   );
   assert.equal(sessionStorage.length, 0);
 });
 
-test("sign-out that fails stays on Dashboard and says so; a 204 shows Login and drops the cached data", async () => {
+test("sign-out that fails stays signed in and says so; a 204 goes read-only and drops the signed-in data", async () => {
   reply = () => Promise.reject(new TypeError("Failed to fetch"));
   await click("Sign out");
   await until(() => toast.toasts()[0]?.title === "Sign-out failed");
@@ -84,9 +83,9 @@ test("sign-out that fails stays on Dashboard and says so; a 204 shows Login and 
   reply = (path) =>
     path === "/api/session" ? Promise.resolve(new Response(null, { status: 204 })) : new Promise(() => {});
   await click("Sign out");
-  await until(() => text(".login h1") === "Fleetbeat");
+  await until(() => text(".topbar .actor") === "watching read-only");
   assert.deepEqual(
-    [cached().map((q) => q.queryKey), text(".login .err"), document.querySelector("input")?.maxLength],
-    [[SESSION_KEY], "", 40],
+    cached().map((q) => q.queryKey),
+    [SESSION_KEY],
   );
 });

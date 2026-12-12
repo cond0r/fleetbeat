@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sql } from "../db.ts";
-import { adminProcedure } from "../trpc.ts";
+import { viewerProcedure } from "../trpc.ts";
+import { ttlCache, VISITOR_TTL_MS } from "../cache.ts";
 
 export const HEARTBEAT_S = 15;
 
@@ -108,7 +109,7 @@ const windowView = (w: WindowRow) => ({
   delay: w.delay,
 });
 
-const siteHistory = adminProcedure
+const siteHistory = viewerProcedure
   .input(z.object({ site: z.string(), days: z.number().int().min(1).max(90).default(90) }))
   .query(async ({ input }) => {
     const days = await dayRows(input.site, input.days);
@@ -150,7 +151,7 @@ const pointView = (r: Point) => ({
   delayP95: r.delay,
 });
 
-const siteSeries = adminProcedure
+const siteSeries = viewerProcedure
   .input(z.object({ site: z.string(), range: z.enum(["24h", "7d"]) }))
   .query(async ({ input }) => {
     const bucketS = input.range === "24h" ? 300 : 3600;
@@ -164,7 +165,7 @@ const heartbeatsInput = z.object({
   limit: z.number().int().min(1).max(2000).default(500),
 });
 
-const heartbeats = adminProcedure.input(heartbeatsInput).query(async ({ input }) => {
+const heartbeats = viewerProcedure.input(heartbeatsInput).query(async ({ input }) => {
   const rows = await sql<HeartbeatRow[]>`
     SELECT id, at, status, (health->'checks'->'device'->>'latencyMs')::float8 AS device,
       extract(epoch FROM received_at - at)::float8 AS delay,
@@ -185,7 +186,7 @@ const heartbeats = adminProcedure.input(heartbeatsInput).query(async ({ input })
 });
 
 type StripRow = { site: string; at: Date; status: string; delay: number };
-const fleetBeats = adminProcedure.query(async () => {
+async function loadFleetBeats() {
   const rows = await sql<StripRow[]>`
     SELECT s.id AS site, h.at, h.status, extract(epoch FROM h.received_at - h.at)::float8 AS delay
     FROM sites s, LATERAL (SELECT at, received_at, status FROM site_heartbeats
@@ -194,6 +195,10 @@ const fleetBeats = adminProcedure.query(async () => {
   const sites: Record<string, { at: string; status: string; delayS: number }[]> = {};
   for (const r of rows) (sites[r.site] ??= []).push({ at: r.at.toISOString(), status: r.status, delayS: r.delay });
   return { now: new Date().toISOString(), sites };
-});
+}
+const visitorFleetBeats = ttlCache(loadFleetBeats);
+const fleetBeats = viewerProcedure.query(({ ctx }) =>
+  ctx.admin ? loadFleetBeats() : visitorFleetBeats("", VISITOR_TTL_MS),
+);
 
 export const historyRoutes = { siteHistory, siteSeries, heartbeats, fleetBeats };

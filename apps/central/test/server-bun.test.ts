@@ -72,7 +72,12 @@ const cases: [string, string, RequestInit, number][] = [
   ["metrics without a token", "/metrics", {}, 401],
   ["a tRPC body over 10 MB", "/trpc/request", { method: "POST", headers: admin, body: "x".repeat(MB10 + 1) }, 413],
   ["a tRPC body of exactly 10 MB", "/trpc/request", { method: "POST", headers: admin, body: "x".repeat(MB10) }, 400],
-  ["a raw admin cookie", "/trpc/sites", { headers: { cookie: `fb-admin=${ADMIN}`, "x-actor": "ana" } }, 401],
+  [
+    "a raw admin cookie",
+    `/trpc/commands?input=${encodeURIComponent(JSON.stringify({ site: "a" }))}`,
+    { headers: { cookie: `fb-admin=${ADMIN}`, "x-actor": "ana" } },
+    401,
+  ],
   ["sign-in with a wrong token", "/api/session", signIn({}, "b".repeat(32)), 401],
   ["sign-in as text/plain", "/api/session", { ...signIn(), headers: { "content-type": "text/plain" } }, 415],
   ["sign-out", "/api/session", { method: "DELETE" }, 204],

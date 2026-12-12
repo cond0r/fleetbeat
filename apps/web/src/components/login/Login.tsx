@@ -1,21 +1,45 @@
 import { useState } from "react";
 import { useAtomValue } from "jotai";
 import { Button } from "@ui-sdk/react/button";
+import { createDialogController, Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import { currentSessionId } from "../../atoms/client.ts";
 import { signIn, signInErrorAtom } from "../../atoms/session.ts";
 
-export function Login() {
+export const signInDialog = createDialogController();
+
+export function asAdmin(run: () => void) {
+  if (currentSessionId()) run();
+  else void signInDialog.open();
+}
+
+export function SignIn() {
+  return (
+    <Dialog controller={signInDialog}>
+      <DialogBackdrop />
+      <DialogContent className="login">
+        <DialogTitle>Sign in to change things</DialogTitle>
+        <SignInForm />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SignInForm() {
   const refusal = useAtomValue(signInErrorAtom);
   const [actor, setActor] = useState("");
   const [token, setToken] = useState("");
   return (
-    <main className="login">
-      <h1>Fleetbeat</h1>
+    <>
+      <p className="muted">Anyone can watch the fleet. Restarts, simulations and logs need the admin token.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (actor.trim() && token) void signIn(actor, token);
+          if (!actor.trim() || !token) return;
+          void signIn(actor, token).then(() => {
+            if (currentSessionId()) void signInDialog.close();
+          });
         }}
       >
         <Field>
@@ -36,6 +60,6 @@ export function Login() {
         )}
       </form>
       <p className="muted">Every action is logged under your name.</p>
-    </main>
+    </>
   );
 }

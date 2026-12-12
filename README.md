@@ -6,7 +6,7 @@ Fleetbeat watches Docker Compose apps on servers you cannot reach: behind a cust
 
 ![The fleet with one site that lost its link: its heartbeat strip shows the gap, the other two stay green](docs/images/fleet.png)
 
-Live demo, a seeded simulation that runs in the browser: https://watch.catalinpinte.dev
+Live: https://watch.catalinpinte.dev. Anyone can watch the real fleet read-only; restarts, simulations and logs ask for the admin token.
 
 ## What you see
 

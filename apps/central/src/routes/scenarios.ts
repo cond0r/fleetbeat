@@ -3,7 +3,7 @@ import { z } from "zod";
 import { audit, sql } from "../db.ts";
 import { SCENARIOS, startScenario, type StoredStep } from "../scenario.ts";
 import { siteId } from "../schemas.ts";
-import { adminProcedure } from "../trpc.ts";
+import { adminProcedure, viewerProcedure } from "../trpc.ts";
 
 type RunRow = {
   id: string;
@@ -31,7 +31,7 @@ const scenarioCancel = adminProcedure
     return { ok: true };
   });
 
-const scenarioRuns = adminProcedure
+const scenarioRuns = viewerProcedure
   .input(z.object({ site: z.string().max(40).optional() }).default({}))
   .query(async ({ input }) => {
     const rows = await sql<RunRow[]>`

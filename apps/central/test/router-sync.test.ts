@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { db, it, site, admin, code, ago, hb, advertise, useDb } from "./helpers.ts";
+import { r, db, it, site, admin, code, ago, hb, advertise, useDb, traceId, log } from "./helpers.ts";
 
 useDb("router_sync");
 
@@ -64,6 +64,8 @@ it("a heartbeat's container states are stored and returned with the site, withou
     { logs: 0, heartbeats: 1, invalid: 0 },
   );
   assert.deepEqual((await admin().sites())[0]?.host?.containers, containers);
+  const visitor = (await r.appRouter.createCaller({ admin: false, traceId, log }).sites())[0]?.host;
+  assert.deepEqual([visitor?.containers, visitor?.diskPct], [undefined, body.host.diskPct]);
   assert.deepEqual(
     (await db.sql<{ host: { containers: unknown } }[]>`SELECT host FROM site_heartbeats WHERE site_id = 'a'`)[0]?.host
       .containers,
