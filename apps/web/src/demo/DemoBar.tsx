@@ -3,7 +3,7 @@ import { Button } from "@ui-sdk/react/button";
 import { queryClient } from "../atoms/client.ts";
 import { SESSION_KEY } from "../atoms/session.ts";
 import { demoState, SEED, STEPS } from "./model.ts";
-import { demoStep, onDemoStep, setDemoStep } from "./step.ts";
+import { demoStep, hasServer, onDemoStep, setDemoStep } from "./step.ts";
 
 const go = (n: number) => {
   setDemoStep(n);
@@ -14,9 +14,11 @@ export function DemoBadge() {
   return (
     <>
       <span className="demo-badge mono">Simulation · seed {SEED}</span>
-      <a className="demo-signin" href="/?signin">
-        Sign in
-      </a>
+      {hasServer && (
+        <a className="demo-signin" href="/?signin">
+          Sign in
+        </a>
+      )}
     </>
   );
 }

@@ -11,8 +11,11 @@ it("problems list central's own server errors and require admin auth", async () 
   errors.report(new Error("db timeout"), { procedure: "sites" });
   errors.report(new Error("db timeout"), { procedure: "sites" });
   errors.report(new Error("bad input"), { procedure: "sites", status: 400 });
-  await new Promise((r) => setTimeout(r, 100));
-  const p = await admin().problems({ site: "a", hours: 24 });
+  let p = await admin().problems({ site: "a", hours: 24 });
+  for (let i = 0; i < 100 && p.central.reduce((n, g) => n + g.count, 0) < 2; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    p = await admin().problems({ site: "a", hours: 24 });
+  }
   assert.deepEqual(p.site, []);
   assert.deepEqual(
     p.central.map((g) => [g.procedure, g.message, g.count]),
