@@ -28,8 +28,8 @@ export const openSiteAtom = atom(null, (get, set, id: string) => {
   set(selectSiteAtom, id);
   if (!matches(site, f)) toast(`Filters cleared to show ${site.name}`);
 });
-export type DetailTab = "warnings" | "containers" | "commands" | "uptime" | "audit";
-export const detailTabAtom = atom<DetailTab>("warnings");
+export type DetailTab = "happened" | "warnings" | "containers" | "commands" | "uptime" | "audit";
+export const detailTabAtom = atom<DetailTab>("happened");
 export type LogsView = "warnings" | "logs" | "issues" | "traces";
 export const logsViewAtom = atom<LogsView>("warnings");
 export const openCommandAtom = atom<number | null>(null);
@@ -37,7 +37,6 @@ export const showCommandAtom = atom(null, (_get, set, id: number) => {
   set(detailTabAtom, "commands");
   set(openCommandAtom, id);
 });
-export const panelOpenAtom = atom((get) => get(selectedSiteIdAtom) !== null);
 export const isActiveAtom = atomFamily((id: string) => atom((get) => get(selectedSiteIdAtom) === id));
 
 export const logsQueryAtom = atomFamily((site: string) =>

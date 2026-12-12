@@ -117,8 +117,8 @@ test("selecting a site flips only the old and the new card", () => {
   );
 });
 
-test("the detail opens on Warnings, the tab stays while the person switches sites, and a requested command opens on Commands", () => {
-  assert.equal(s.store.get(s.detailTabAtom), "warnings");
+test("the detail opens on What happened, the tab stays while the person switches sites, and a requested command opens on Commands", () => {
+  assert.equal(s.store.get(s.detailTabAtom), "happened");
   s.store.set(s.selectSiteAtom, "a");
   s.store.set(s.detailTabAtom, "audit");
   s.store.set(s.selectSiteAtom, "b");

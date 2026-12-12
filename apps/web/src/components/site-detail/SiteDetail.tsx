@@ -16,6 +16,7 @@ import { Containers } from "./Containers.tsx";
 import { CommandsPanel } from "./CommandsPanel.tsx";
 import { AuditPanel } from "./AuditPanel.tsx";
 import { LogsPanel } from "./LogsPanel.tsx";
+import { Happened } from "./Happened.tsx";
 import { Uptime } from "../uptime/Uptime.tsx";
 import { Trends } from "../trends/Trends.tsx";
 import { SiteOperations } from "../trends/SiteOperations.tsx";
@@ -26,6 +27,7 @@ export function SiteDetail({ id }: { id: string }) {
     <div className="detailbody">
       <Tabs value={tab} onValueChange={(v) => v && setTab(v)}>
         <TabsList aria-label="Site detail">
+          <TabsTab value="happened">What happened</TabsTab>
           <TabsTab value="warnings">
             Logs &amp; warnings
             <WarningsCount id={id} />
@@ -36,6 +38,9 @@ export function SiteDetail({ id }: { id: string }) {
           <TabsTab value="audit">Audit</TabsTab>
           <TabsIndicator />
         </TabsList>
+        <TabsPanel value="happened">
+          <Happened id={id} />
+        </TabsPanel>
         <TabsPanel value="warnings">
           <LogsAndWarnings id={id} />
         </TabsPanel>

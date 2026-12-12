@@ -146,7 +146,7 @@ test("switching from site e to f shows a skeleton, never e's logs, and a failed 
   await until(() => text("[role=tabpanel] .boundary-error.box-tab") === "Could not load: db downRetry");
   assert.deepEqual(
     [document.querySelectorAll(".boundary-error").length, document.querySelectorAll("[role=tab]").length],
-    [1, 5],
+    [1, 6],
   );
 });
 

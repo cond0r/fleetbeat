@@ -16,7 +16,6 @@ import { simulatePanel } from "../simulate/targets.ts";
 import { CheckTip, SeenDetail } from "../site-table/cells.tsx";
 import { checkTip, rowMenu, seenCard } from "../site-table/cellParts.ts";
 import { LiveTable } from "../site-table/LiveTable.tsx";
-import { SidePanel } from "../site-detail/SidePanel.tsx";
 import { Boundary } from "../boundary/Boundary.tsx";
 import { CentralCard } from "./CentralCard.tsx";
 import { Crumbs, Mark } from "./Headline.tsx";
@@ -32,10 +31,7 @@ export function Dashboard() {
       <TopBar />
       <div className="page">
         <SitesError />
-        <div className="fleet-grid">
-          <LiveTable />
-          <SidePanel />
-        </div>
+        <LiveTable />
         <Boundary queryKeys={CENTRAL_KEYS} atoms={CENTRAL_ATOMS} box="card">
           <CentralCard />
         </Boundary>

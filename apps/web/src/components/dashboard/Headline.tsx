@@ -2,9 +2,10 @@ import { useAtomValue } from "jotai";
 import { fleetSummaryAtom } from "../../atoms/sites.ts";
 import { selectedSiteIdAtom } from "../../atoms/detail.ts";
 import { headline } from "../../lib/headline.ts";
+import { unsteadyAtom } from "../../atoms/strip.ts";
 
 export function FleetHeadline() {
-  return <>{headline(useAtomValue(fleetSummaryAtom))}</>;
+  return <>{headline(useAtomValue(fleetSummaryAtom), useAtomValue(unsteadyAtom))}</>;
 }
 
 export function Crumbs() {

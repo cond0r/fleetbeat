@@ -12,3 +12,11 @@ test("the headline states the fleet's finding: healthy, or how many sites need a
   ] as const;
   for (const [c, text] of rows) assert.equal(headline(c), text);
 });
+
+test("sites that are up now but had degraded or down heartbeats in the strip make the headline say they are unsteady", () => {
+  const ok = { green: 2, yellow: 0, red: 0 };
+  assert.equal(headline(ok, 2), "2 sites unsteady in the last 12 min");
+  assert.equal(headline(ok, 1), "1 site unsteady in the last 12 min");
+  assert.equal(headline(ok, 0), "All 2 sites healthy");
+  assert.equal(headline({ green: 1, yellow: 1, red: 0 }, 2), "1 site needs attention");
+});
