@@ -4,6 +4,7 @@ const asked = (key: string) => typeof location !== "undefined" && new URLSearchP
 let demo = asked("demo") || import.meta.env.VITE_DEMO === "1";
 export const isDemo = () => demo;
 export const wantsSignIn = () => asked("signin");
+export const hasServer = import.meta.env.VITE_DEMO !== "1";
 export const enterDemo = () => void (demo = true);
 
 let step = 0;
