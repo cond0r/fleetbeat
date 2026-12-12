@@ -4,6 +4,20 @@ Know when your on-prem servers break before your customers do, and let most of t
 
 Fleetbeat watches Docker Compose apps on servers you cannot reach: behind a customer's firewall, a shop router, a factory network. A small agent on each server sends a heartbeat out over HTTPS every 15 seconds. Nothing at the site listens to the outside, so there are no ports to open and no VPN.
 
+![The fleet with one site that lost its link: its heartbeat strip shows the gap, the other two stay green](docs/images/fleet.png)
+
+Live demo, a seeded simulation that runs in the browser: https://watch.catalinpinte.dev
+
+## What you see
+
+Open a site and its first tab is what happened, read from the audit log. After a link cut the outbox drains in order, so the late heartbeats keep their original times and the strip marks them late instead of down.
+
+![porto-3 after reconnecting: Backlog synced, 10 heartbeats arrived late with their original times](docs/images/what-happened.png)
+
+Uptime counts heartbeats, not pings. Trends come from 5-minute buckets of stored heartbeats.
+
+![lisbon-2 with its disk at 91%: uptime by window, 90 days of daily status and host trends](docs/images/trends.png)
+
 ## Numbers
 
 | | Measured |
