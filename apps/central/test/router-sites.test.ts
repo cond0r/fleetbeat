@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { db, it, site, useDb } from "./helpers.ts";
+import { r, db, it, site, admin, useDb, traceId, log } from "./helpers.ts";
 
 useDb("router_sites");
 
@@ -15,4 +15,15 @@ it("migrate drops the old site_logs table on a database that still has it", asyn
   await db.migrate();
   const [{ t }] = await db.sql<{ t: string | null }[]>`SELECT to_regclass('site_logs') AS t`;
   assert.equal(t, null);
+});
+
+it("visitors share one sites read for 2 s while a signed-in read is always fresh", async () => {
+  const visitor = () => r.appRouter.createCaller({ admin: false, traceId, log }).sites();
+  const before = (await visitor()).map((s) => s.name);
+  await db.sql`UPDATE sites SET name = 'renamed' WHERE id = 'a'`;
+  assert.deepEqual(
+    (await visitor()).map((s) => s.name),
+    before,
+  );
+  assert.ok((await admin().sites()).some((s) => s.name === "renamed"));
 });

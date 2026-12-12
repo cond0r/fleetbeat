@@ -59,3 +59,11 @@ it("central reports its own calls per procedure: count, failures and p95, from a
   assert.deepEqual(s.links, []);
   assert.equal(await code(site("a", "tok-a").centralStatus()), "UNAUTHORIZED");
 });
+
+it("a visitor reads central's status without the tool links or the simulate kinds", async () => {
+  Object.assign(process.env, { LINK_GRAFANA: "https://grafana.example" });
+  const visitor = await r.appRouter.createCaller({ admin: false, traceId, log }).centralStatus();
+  const signedIn = await admin().centralStatus();
+  assert.deepEqual([visitor.links, visitor.simulate], [[], []]);
+  assert.ok(signedIn.links.length > 0);
+});

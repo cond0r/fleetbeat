@@ -1,4 +1,5 @@
 import { useAtom, useAtomValue } from "jotai";
+import { signedInAtom } from "../../atoms/session.ts";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { auditKeepAliveAtom, commandsKeepAliveAtom } from "../../atoms/commands.ts";
@@ -21,19 +22,27 @@ import { Uptime } from "../uptime/Uptime.tsx";
 import { Trends } from "../trends/Trends.tsx";
 import { SiteOperations } from "../trends/SiteOperations.tsx";
 
+const PRIVATE = new Set(["warnings", "containers", "commands"]);
+
 export function SiteDetail({ id }: { id: string }) {
   const [tab, setTab] = useAtom(detailTabAtom);
+  const signedIn = useAtomValue(signedInAtom);
+  const shown = signedIn || !PRIVATE.has(tab) ? tab : "happened";
   return (
     <div className="detailbody">
-      <Tabs value={tab} onValueChange={(v) => v && setTab(v)}>
+      <Tabs value={shown} onValueChange={(v) => v && setTab(v)}>
         <TabsList aria-label="Site detail">
           <TabsTab value="happened">What happened</TabsTab>
-          <TabsTab value="warnings">
-            Logs &amp; warnings
-            <WarningsCount id={id} />
-          </TabsTab>
-          <TabsTab value="containers">Containers</TabsTab>
-          <TabsTab value="commands">Commands</TabsTab>
+          {signedIn && (
+            <>
+              <TabsTab value="warnings">
+                Logs &amp; warnings
+                <WarningsCount id={id} />
+              </TabsTab>
+              <TabsTab value="containers">Containers</TabsTab>
+              <TabsTab value="commands">Commands</TabsTab>
+            </>
+          )}
           <TabsTab value="uptime">Uptime &amp; trends</TabsTab>
           <TabsTab value="audit">Audit</TabsTab>
           <TabsIndicator />
@@ -59,7 +68,7 @@ export function SiteDetail({ id }: { id: string }) {
           <SiteOperations id={id} />
         </TabsPanel>
       </Tabs>
-      <DetailQueries id={id} />
+      {signedIn && <DetailQueries id={id} />}
     </div>
   );
 }

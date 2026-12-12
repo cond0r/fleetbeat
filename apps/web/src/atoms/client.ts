@@ -5,8 +5,6 @@ import { createStore } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
 import type { AppRouter } from "@fleetbeat/central/router";
 import { createClientReporter } from "../lib/report.ts";
-import { demoFetch } from "../demo/answer.ts";
-import { isDemo } from "../demo/step.ts";
 
 export const refused = (err: unknown) => err instanceof TRPCClientError && err.data?.code === "UNAUTHORIZED";
 let sessionId: string | null = null;
@@ -32,12 +30,11 @@ export const client = createTRPCClient<AppRouter>({
   links: [
     httpLink({
       url: "/trpc",
-      fetch: (url, init) => (isDemo() ? demoFetch(url) : fetch(url, init)),
       headers: async (): Promise<Record<string, string>> => {
         // the dashboard shell mounts its query atoms before central has answered who is signed in
         await sessionKnown;
-        if (!sessionId) throw new Error("Signed out");
-        return { "x-session": sessionId, traceparent: `00-${hex(16)}-${hex(8)}-01` };
+        const traceparent = `00-${hex(16)}-${hex(8)}-01`;
+        return sessionId ? { "x-session": sessionId, traceparent } : { traceparent };
       },
     }),
   ],

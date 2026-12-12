@@ -1,3 +1,5 @@
+export const VISITOR_TTL_MS = 2000;
+
 export function ttlCache<V>(
   load: (key: string) => Promise<V>,
   shouldEvict: (value: V) => boolean = () => false,

@@ -3,7 +3,7 @@ import { readOutside } from "../kuma.ts";
 import { CALL_WINDOW_S, callStats } from "../observe.ts";
 import { centralProcedures, siteProcedures } from "../prometheus.ts";
 import { centralKinds } from "../simulate.ts";
-import { adminProcedure } from "../trpc.ts";
+import { viewerProcedure } from "../trpc.ts";
 
 const TOOL_LINKS = [
   ["Uptime Kuma", "LINK_KUMA"],
@@ -18,7 +18,7 @@ const toolLinks = () =>
   });
 
 export const statusRoutes = {
-  centralStatus: adminProcedure.query(async () => {
+  centralStatus: viewerProcedure.query(async ({ ctx }) => {
     const [outside, prom] = await Promise.all([readOutside(), centralProcedures()]);
     return {
       uptimeS: Math.round(process.uptime()),
@@ -27,12 +27,12 @@ export const statusRoutes = {
       procedures: prom ? prom.procedures : callStats(),
       statsSource: prom ? ("prometheus" as const) : ("memory" as const),
       outside,
-      links: toolLinks(),
+      links: ctx.admin ? toolLinks() : [],
       loki: !!process.env.LOKI_URL,
-      simulate: centralKinds(),
+      simulate: ctx.admin ? centralKinds() : [],
     };
   }),
-  siteMetrics: adminProcedure
+  siteMetrics: viewerProcedure
     .input(z.object({ site: z.string().regex(/^[a-z0-9-]+$/) }))
     .query(({ input }) => siteProcedures(input.site)),
 };

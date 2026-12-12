@@ -48,6 +48,11 @@ export const agentProcedure = observed.use(async ({ ctx, next }) => {
   return next({ ctx: { ...ctx, site: ctx.site } });
 });
 
+export const viewerProcedure = observed.use(({ ctx, next }) => {
+  if (ctx.site) throw new TRPCError({ code: "UNAUTHORIZED" });
+  return next({ ctx: { ...ctx, admin: ctx.admin === true && !!ctx.actor } });
+});
+
 export const adminProcedure = observed.use(({ ctx, next }) => {
   if (!ctx.admin || !ctx.actor) throw new TRPCError({ code: "UNAUTHORIZED" });
   return next({ ctx: { ...ctx, actor: ctx.actor } });

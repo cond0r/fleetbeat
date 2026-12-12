@@ -5,7 +5,7 @@ import { r, db, sc, it, traceId, log, site, admin, code, ago, hb, advertise, use
 
 useDb("router_scenarios");
 
-it("simulate and scenarios need the admin token and a named person", async () => {
+it("simulate and starting or cancelling a scenario need the admin token and a named person", async () => {
   const callers = [
     r.appRouter.createCaller({ admin: false, actor: "viewer", traceId, log }),
     r.appRouter.createCaller({ admin: false, traceId, log }),
@@ -17,7 +17,6 @@ it("simulate and scenarios need the admin token and a named person", async () =>
       caller.simulate({ sites: ["a"], kind: "crash" }),
       caller.scenarioStart({ site: "a", scenario: "recovery" }),
       caller.scenarioCancel({ id: 1 }),
-      caller.scenarioRuns(),
     ])
       assert.equal(await code(call), "UNAUTHORIZED");
   }

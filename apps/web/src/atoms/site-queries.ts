@@ -1,4 +1,4 @@
-import { queryClient, trpc } from "./client.ts";
+import { currentSessionId, queryClient, trpc } from "./client.ts";
 
 export type SeriesRange = "24h" | "7d";
 export const siteLogsQuery = (site: string) => trpc.siteLogs.queryOptions({ site, limit: 200 });
@@ -36,13 +36,14 @@ export const auditQuery = () => trpc.audit.queryOptions();
 export const siteAuditQuery = (site: string) => ({ ...trpc.audit.queryOptions({ site }), refetchInterval: 5_000 });
 
 export function prefetchSite(site: string, range: SeriesRange) {
+  void queryClient.prefetchQuery(siteHistoryQuery(site));
+  void queryClient.prefetchQuery(siteSeriesQuery(site, range));
+  void queryClient.prefetchQuery(siteMetricsQuery(site));
+  void queryClient.prefetchQuery(auditQuery());
+  if (!currentSessionId()) return;
   void queryClient.prefetchQuery(siteLogsQuery(site));
   void queryClient.prefetchQuery(siteProblemsQuery(site));
   void queryClient.prefetchQuery(siteIssuesQuery(site));
   void queryClient.prefetchQuery(siteErrorTracesQuery(site));
-  void queryClient.prefetchQuery(siteHistoryQuery(site));
-  void queryClient.prefetchQuery(siteSeriesQuery(site, range));
-  void queryClient.prefetchQuery(siteMetricsQuery(site));
   void queryClient.prefetchQuery(commandsQuery(site));
-  void queryClient.prefetchQuery(auditQuery());
 }

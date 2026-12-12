@@ -5,9 +5,6 @@ import { toast } from "@ui-sdk/react/toast";
 import { currentSessionId, queryClient, refused, setSessionId, store } from "./client.ts";
 import { prefetchFleet } from "./fleet-queries.ts";
 import { peekData, suspendData } from "./suspense.ts";
-import { enterDemo, isDemo, wantsSignIn } from "../demo/step.ts";
-
-const DEMO_SESSION = { sid: "demo", actor: "visitor" };
 
 type Session = { sid: string; actor: string };
 
@@ -33,16 +30,12 @@ async function sessionIn(res: Response): Promise<Session> {
 }
 
 async function getSession(): Promise<Session | null> {
-  if (isDemo()) return demoSession();
   const res = await sessionCall().catch((cause: unknown) => {
     throw new Error("Cannot reach central", { cause });
   });
-  if (res.status === 401 && !wantsSignIn()) {
-    enterDemo();
-    return demoSession();
-  }
   if (res.status === 401) {
     setSessionId(null);
+    prefetchFleet();
     return null;
   }
   if (!res.ok) throw new Error(`Cannot reach central: HTTP ${res.status}`);
@@ -50,12 +43,6 @@ async function getSession(): Promise<Session | null> {
   adoptSession(session);
   prefetchFleet();
   return session;
-}
-
-function demoSession() {
-  adoptSession(DEMO_SESSION);
-  prefetchFleet();
-  return DEMO_SESSION;
 }
 
 const sessionQuery = {
@@ -67,6 +54,7 @@ const sessionQuery = {
 const sessionAtom = atomWithSuspenseQuery(() => sessionQuery);
 export const hasSessionAtom = suspendData(sessionAtom, (s) => s !== null);
 export const sessionStateAtom = peekData(sessionAtom, "pending" as const, (r) => (r.data ? "in" : "out"));
+export const signedInAtom = atom((get) => get(sessionStateAtom) === "in");
 export const actorAtom = peekData(sessionAtom, null, (r) => r.data?.actor ?? null);
 
 export function adoptSession(session: Session | null) {
@@ -100,6 +88,7 @@ export async function signOut() {
   if (!res?.ok) return void toast.error("Sign-out failed");
   await dropQueries();
   adoptSession(null);
+  prefetchFleet();
 }
 
 async function recheckSession() {
