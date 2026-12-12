@@ -69,6 +69,12 @@ function TopBar() {
 
 function Account() {
   const state = useAtomValue(sessionStateAtom);
+  if (state === "pending")
+    return (
+      <span className="muted actor">
+        <span className="skeleton box-inline" role="status" aria-label="Loading" />
+      </span>
+    );
   const simulateButton = <Button onClick={() => asAdmin(() => void simulatePanel.open())}>Simulate</Button>;
   if (state === "out")
     return (
@@ -90,11 +96,7 @@ function Account() {
 
 function SignedInAs() {
   const actor = useAtomValue(actorAtom);
-  return (
-    <span className="muted actor">
-      {actor ? <>signed in as {actor}</> : <span className="skeleton box-inline" role="status" aria-label="Loading" />}
-    </span>
-  );
+  return <span className="muted actor">signed in as {actor}</span>;
 }
 
 export function ToolLinks() {

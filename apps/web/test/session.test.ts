@@ -42,8 +42,15 @@ test("the app shows only the loading state until central answers, Cannot reach c
   await until(() => sent.length === 1);
   await act(() => new Promise((r) => setTimeout(r, 30)));
   assert.deepEqual(
-    [text(".topbar h1"), text(".panel h2"), inMain("[aria-label=Loading]") > 0, inMain(".actor [role=status]"), sent],
-    ["Fleetbeat", "Fleet", true, 1, [["/api/session", null]]],
+    [
+      text(".topbar h1"),
+      text(".panel h2"),
+      inMain("[aria-label=Loading]") > 0,
+      inMain(".actor [role=status]"),
+      [...document.querySelectorAll(".topbar button")].map((b) => b.textContent),
+      sent,
+    ],
+    ["Fleetbeat", "Fleet", true, 1, [], [["/api/session", null]]],
   );
   await act(async () => answer(new Response(null, { status: 502 })));
   await until(() => text(".boundary-error p") === "Could not load: Cannot reach central: HTTP 502");
