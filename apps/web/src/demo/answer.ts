@@ -1,14 +1,77 @@
 import { demoState } from "./model.ts";
 import { demoStep } from "./step.ts";
+import { demoHeartbeats, demoHistory, demoSeries } from "./trends.ts";
 
 const NONE = { configured: false };
-const WINDOW = { uptimePct: null, device: null, delay: null };
 const state = () => demoState(demoStep());
-const ANSWERS: Partial<Record<string, (input: { site?: string } | undefined) => unknown>> = {
+const LEVEL: Record<string, number> = { down: 50, degraded: 40 };
+function demoLogs(site: string) {
+  const { beats, audit } = state();
+  const line = (o: Record<string, unknown>) => JSON.stringify(o);
+  const fromBeats = (beats.sites[site] ?? []).map((b) => ({
+    key: `b${b.at}`,
+    at: b.at,
+    source: "agent",
+    line: line({ level: LEVEL[b.status] ?? 30, event: "heartbeat sent", status: b.status, delayS: b.delayS }),
+    late: b.delayS > 30,
+    traceId: null,
+  }));
+  const fromAudit = audit
+    .filter((a) => a.site_id === site)
+    .map((a) => ({
+      key: `a${a.id}`,
+      at: a.at,
+      source: "agent",
+      line: line({ level: 40, event: a.action, ...a.detail }),
+      late: false,
+      traceId: null,
+    }));
+  return [...fromBeats, ...fromAudit].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60);
+}
+
+const BAD: Record<string, "error" | "warn"> = { down: "error", degraded: "warn" };
+function demoProblems(site: string) {
+  const groups = new Map<
+    string,
+    {
+      level: "error" | "warn";
+      source: string;
+      message: string;
+      detail: null;
+      traceId: null;
+      count: number;
+      first: string;
+      last: string;
+    }
+  >();
+  for (const b of state().beats.sites[site] ?? []) {
+    const level = BAD[b.status];
+    if (!level) continue;
+    const message = b.status === "down" ? "app health check failing" : "app degraded";
+    const g = groups.get(message);
+    if (g) Object.assign(g, { count: g.count + 1, last: b.at });
+    else
+      groups.set(message, {
+        level,
+        source: "agent",
+        message,
+        detail: null,
+        traceId: null,
+        count: 1,
+        first: b.at,
+        last: b.at,
+      });
+  }
+  return [...groups.values()];
+}
+
+const ANSWERS: Partial<
+  Record<string, (input: { site?: string; after?: number; range?: "24h" | "7d" } | undefined) => unknown>
+> = {
   sites: () => state().sites,
   fleetBeats: () => state().beats,
   audit: (input) => state().audit.filter((a) => !input?.site || a.site_id === input.site),
-  heartbeats: () => [],
+  heartbeats: (input) => demoHeartbeats(input?.site ?? "", input?.after),
   centralStatus: () => ({
     uptimeS: state().nowTick * 15,
     rssMb: 64,
@@ -17,19 +80,19 @@ const ANSWERS: Partial<Record<string, (input: { site?: string } | undefined) => 
     statsSource: "memory",
     outside: NONE,
     links: [],
-    loki: false,
+    loki: true,
     simulate: [],
   }),
-  problems: () => ({ site: [], central: [] }),
+  problems: (input) => ({ site: demoProblems(input?.site ?? ""), central: [] }),
   commands: () => [],
   scenarioRuns: () => [],
-  siteHistory: () => ({ days: [], windows: { "24h": WINDOW, "7d": WINDOW, "30d": WINDOW } }),
-  siteSeries: () => ({ bucketS: 300, points: [] }),
+  siteHistory: (input) => demoHistory(input?.site ?? ""),
+  siteSeries: (input) => demoSeries(input?.site ?? "", input?.range ?? "24h"),
   siteIssues: () => NONE,
   siteErrorTraces: () => NONE,
   siteMetrics: () => NONE,
   trace: () => NONE,
-  siteLogs: () => [],
+  siteLogs: (input) => demoLogs(input?.site ?? ""),
   request: () => ({ id: 0 }),
   clientError: () => ({ stored: false }),
 };

@@ -1,8 +1,10 @@
 import { STEPS } from "./model.ts";
 
-export const isDemo =
-  typeof location !== "undefined" &&
-  (new URLSearchParams(location.search).has("demo") || import.meta.env.VITE_DEMO === "1");
+const asked = (key: string) => typeof location !== "undefined" && new URLSearchParams(location.search).has(key);
+let demo = asked("demo") || import.meta.env.VITE_DEMO === "1";
+export const isDemo = () => demo;
+export const wantsSignIn = () => asked("signin");
+export const enterDemo = () => void (demo = true);
 
 let step = 0;
 const listeners = new Set<() => void>();

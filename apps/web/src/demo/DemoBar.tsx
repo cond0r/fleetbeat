@@ -11,7 +11,14 @@ const go = (n: number) => {
 };
 
 export function DemoBadge() {
-  return <span className="demo-badge mono">Simulation · seed {SEED}</span>;
+  return (
+    <>
+      <span className="demo-badge mono">Simulation · seed {SEED}</span>
+      <a className="demo-signin" href="/?signin">
+        Sign in
+      </a>
+    </>
+  );
 }
 
 export function DemoBar() {

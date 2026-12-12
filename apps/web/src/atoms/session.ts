@@ -5,7 +5,7 @@ import { toast } from "@ui-sdk/react/toast";
 import { currentSessionId, queryClient, refused, setSessionId, store } from "./client.ts";
 import { prefetchFleet } from "./fleet-queries.ts";
 import { peekData, suspendData } from "./suspense.ts";
-import { isDemo } from "../demo/step.ts";
+import { enterDemo, isDemo, wantsSignIn } from "../demo/step.ts";
 
 const DEMO_SESSION = { sid: "demo", actor: "visitor" };
 
@@ -33,14 +33,14 @@ async function sessionIn(res: Response): Promise<Session> {
 }
 
 async function getSession(): Promise<Session | null> {
-  if (isDemo) {
-    adoptSession(DEMO_SESSION);
-    prefetchFleet();
-    return DEMO_SESSION;
-  }
+  if (isDemo()) return demoSession();
   const res = await sessionCall().catch((cause: unknown) => {
     throw new Error("Cannot reach central", { cause });
   });
+  if (res.status === 401 && !wantsSignIn()) {
+    enterDemo();
+    return demoSession();
+  }
   if (res.status === 401) {
     setSessionId(null);
     return null;
@@ -50,6 +50,12 @@ async function getSession(): Promise<Session | null> {
   adoptSession(session);
   prefetchFleet();
   return session;
+}
+
+function demoSession() {
+  adoptSession(DEMO_SESSION);
+  prefetchFleet();
+  return DEMO_SESSION;
 }
 
 const sessionQuery = {

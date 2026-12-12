@@ -32,7 +32,7 @@ export const client = createTRPCClient<AppRouter>({
   links: [
     httpLink({
       url: "/trpc",
-      fetch: isDemo ? demoFetch : undefined,
+      fetch: (url, init) => (isDemo() ? demoFetch(url) : fetch(url, init)),
       headers: async (): Promise<Record<string, string>> => {
         // the dashboard shell mounts its query atoms before central has answered who is signed in
         await sessionKnown;

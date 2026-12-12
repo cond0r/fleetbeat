@@ -28,7 +28,7 @@ const CENTRAL_ATOMS = [centralStatusQueryAtom, centralProblemsQueryAtom];
 
 export function Dashboard() {
   return (
-    <main className={isDemo ? "wrap demo" : "wrap"}>
+    <main className={isDemo() ? "wrap demo" : "wrap"}>
       <TopBar />
       <div className="page">
         <SitesError />
@@ -50,7 +50,7 @@ export function Dashboard() {
         <MenuContent<string> align="end">{(s) => s.payload && <RowMenuItems id={s.payload} />}</MenuContent>
       </Menu>
       <SimulatePanel />
-      {isDemo && <DemoBar />}
+      {isDemo() && <DemoBar />}
       <ToastRegion />
       <OverlayHost />
     </main>
@@ -65,8 +65,8 @@ function TopBar() {
         Fleetbeat
       </h1>
       <Crumbs />
-      {!isDemo && <ToolLinks />}
-      {isDemo ? (
+      {!isDemo() && <ToolLinks />}
+      {isDemo() ? (
         <DemoBadge />
       ) : (
         <>

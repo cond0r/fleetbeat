@@ -3,6 +3,7 @@ import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+history.replaceState(null, "", "/?signin");
 sessionStorage.setItem("fb-actor", JSON.stringify({ actor: "old" }));
 const sent: [string, string | null][] = [];
 let reply = (_path: string) => new Promise<Response>(() => {});
